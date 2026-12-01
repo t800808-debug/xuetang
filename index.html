@@ -45,6 +45,10 @@ main{max-width:760px;margin:0 auto;padding:20px max(4vw,14px) 60px}
 .opt{min-height:76px;border-radius:18px;border:2.5px solid var(--line);background:var(--bg);color:var(--ink);font:700 clamp(20px,5vw,26px)/1.2 "Noto Sans TC",system-ui,sans-serif;cursor:pointer;padding:8px}
 .opt.ok{background:var(--ok);border-color:var(--ok);color:#fff}.opt.bad{background:var(--bad);border-color:var(--bad);color:#fff}
 .opt.emoji{font-size:44px}
+.opts.long{grid-template-columns:minmax(0,1fr)}.opts.long .opt{min-height:60px;font-size:clamp(18px,4.2vw,22px)}
+.q.small{font-size:clamp(20px,4.6vw,26px);font-weight:700}
+.scene{display:inline-block;background:var(--navy);color:var(--gold2);border-radius:99px;padding:4px 14px;font-size:16px;margin-bottom:10px}
+.dlg{display:block;text-align:left;max-width:560px;margin:0 auto;line-height:1.6}
 .top{display:flex;justify-content:space-between;align-items:center;font-weight:700;color:var(--mute)}
 .say{border:0;background:var(--navy);color:var(--gold2);border-radius:14px;min-height:48px;padding:0 18px;font:700 17px "Noto Sans TC",system-ui,sans-serif;cursor:pointer}
 textarea,input{width:100%;font:16px/1.5 "Noto Sans TC",system-ui,sans-serif;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--bg);color:var(--ink)}
@@ -137,12 +141,98 @@ const CHI=[
 ];
 const chiGen=()=>{const r=pick(CHI);return mk(r[0],r[1],r.slice(2))};
 const V=[['🍎','apple','蘋果'],['🍌','banana','香蕉'],['🍊','orange','柳橙'],['🐶','dog','狗'],['🐱','cat','貓'],['🐟','fish','魚'],['🐦','bird','鳥'],['🐘','elephant','大象'],['🦁','lion','獅子'],['🐵','monkey','猴子'],['🚗','car','汽車'],['🚌','bus','公車'],['📚','book','書'],['✏️','pencil','鉛筆'],['☀️','sun','太陽'],['🌙','moon','月亮'],['⭐','star','星星'],['🎂','cake','蛋糕'],['🥚','egg','蛋'],['🏠','house','房子'],['👁️','eye','眼睛'],['👂','ear','耳朵'],['✋','hand','手'],['🦶','foot','腳']];
-const SENT=[['How are you?',"I'm fine, thank you.",'I am ten.','It is a cat.','Yes, I do.'],['What is this?','It is a pen.','I am fine.','Good morning.','Thank you.'],['How old are you?',"I'm nine.","I'm fine.",'It is red.','Goodbye.'],['What color is it?',"It's blue.","It's a dog.","I'm Amy.",'Yes, it is.'],['Nice to meet you.','Nice to meet you, too.','See you.','No, thanks.','It is a book.'],['Good night.','Good night.','Good morning.','Hello.','Thank you.']];
-const engGen=()=>{const t=rnd(0,3);const v=pick(V);const others=shuffle(V.filter(x=>x!==v)).slice(0,3);
+const DLG=[
+['🏫 在學校','Good morning, class!','Good morning, Ms. Lin!','Good night, Ms. Lin!','Goodbye, Ms. Lin!',"You're welcome."],
+['🏫 在學校','May I come in?','Yes, please.',"No, I'm not.","I'm nine.","It's a book."],
+['🏫 在學校','Where is your homework?',"It's in my bag.","It's sunny.","I'm in grade three.",'Yes, I can.'],
+['🏫 在學校','What day is it today?',"It's Friday.","It's sunny.","It's three o'clock.","It's my day."],
+['🏫 在學校',"What's your favorite subject?",'I like math.','I like dogs.',"It's my bag.",'Yes, I do.'],
+['🏫 在學校',"Let's line up, everyone!",'OK, Mr. Chen.','Good night, Mr. Chen.','Happy New Year!',"I'm hungry."],
+['🏪 在商店','Can I help you?','I want a notebook, please.',"I'm fine, thank you.",'See you tomorrow.',"It's Monday."],
+['🏪 在商店','How much is it?',"It's fifty dollars.","It's five o'clock.","It's a pen.","I'm ten years old."],
+['🏪 在商店','Which one do you like, the red one or the blue one?','The blue one.','Yes, I do.',"It's one.","No, it isn't."],
+['🍳 早餐店','What do you want for breakfast?','A sandwich and milk, please.','I go to school by bus.','I like blue.',"It's on the desk."],
+['🍳 早餐店','Are you hungry?',"Yes, I am. Let's eat!",'Yes, I do.',"No, it isn't.","I'm Tom."],
+['🍦 冰淇淋店','What flavor do you want?','Chocolate, please.','Blue, please.','At home.','I want two.'],
+['🍽️ 吃飯時','Would you like some more rice?',"No, thanks. I'm full.","Yes, I'm full.",'Rice is white.','Here you are.'],
+['🎂 生日派對','Happy birthday! This is for you.',"Thank you! It's so nice.","You're welcome.",'Me too.','Excuse me.'],
+['🎂 生日派對','How old are you today?',"I'm nine today.","I'm fine today.","It's nine o'clock.",'I have nine books.'],
+['📞 講電話','Hello, this is Amy. Is Ben there?','Yes. Hold on, please.','No, thank you.',"I'm sorry. I'm late.",'Yes, it is a cat.'],
+['🏥 看醫生',"What's wrong?",'I have a headache.','I like apples.',"It's red.","I'm a student."],
+['🗺️ 問路','Excuse me, where is the library?','Go straight and turn left.',"It's sunny today.","I'm in the library.",'Yes, I like it.'],
+['🌧️ 出門前',"How's the weather today?","It's rainy. Take an umbrella.","It's Tuesday.","It's my umbrella.","It's two o'clock."],
+['🏠 在家裡','Time for bed!','OK. Good night, Mom.','Good morning, Mom.','Nice to meet you.',"Yes, it's a bed."],
+['🏠 在家裡','Can you help me clean the room?','Sure, no problem.',"No, I'm not.",'Yes, it is.',"I'm sorry to hear that."],
+['🏠 在家裡','Is this your bag?',"No, it isn't. It's Ben's.","No, I'm not.",'Yes, I do.',"It's a bag."],
+['🤝 和朋友','Do you want to play basketball?',"Sure! Let's go.",'Yes, I am.',"It's a basketball.",'I play it yesterday.'],
+['🤝 和朋友',"I'm sorry. I broke your pencil.","That's OK.","You're welcome.",'Thank you!','Happy birthday!'],
+['🤝 和朋友','Thank you for your help.',"You're welcome.","I'm sorry.",'Excuse me.','Me too.'],
+['🤝 和朋友','Can I borrow your eraser?','Sure. Here you are.','Yes, I am.',"No, I'm not.",'Thank you.'],
+['🤝 和朋友','Can you play the guitar?','Yes, I can.','Yes, I do.','Yes, I am.','Yes, it is.'],
+['🤝 和朋友','Do you have any pets?','Yes, I have a cat.','Yes, I am a cat.',"No, it isn't.","It's a pet shop."],
+['🤝 和朋友','What does your dog look like?',"It's small and brown.","It's in the park.",'It likes bones.','Yes, it is.'],
+['🤝 和朋友',"You look sad. What's wrong?",'I lost my toy.',"It's my toy.",'No, thank you.','Good job!'],
+['🚌 上學途中','How do you go to school?','I go by bus.','I go at seven.','I like school.',"It's a school bus."],
+['⏰ 快遲到了',"Hurry up! We're late!",'Wait for me!','Good job!','Nice to meet you.',"I'm full."]
+];
+const SITU=[
+['上學遲到了，走進教室時要說？',"Sorry, I'm late.",'Thank you.','Good night.','Happy birthday.'],
+['在路上不小心撞到別人，要說？',"I'm sorry!","You're welcome!",'Me too!',"Let's go!"],
+['想請前面的人讓一讓，要說？','Excuse me.','Thank you.','Hurry up.','Bye-bye.'],
+['想借同學的尺，要說？','Can I use your ruler?','Can you use my ruler?','This is my ruler.','Where is my ruler?'],
+['想問東西多少錢，要說？','How much is it?','How many is it?','How old is it?','What is it?'],
+['想問廁所在哪裡，要說？','Where is the restroom?','What is the restroom?','Who is the restroom?','How is the restroom?'],
+['朋友送你禮物，要說？','Thank you so much!',"You're welcome.","I'm sorry.",'Excuse me.'],
+['想邀請朋友一起玩，要說？',"Let's play together!","Let's go to bed.",'Stop it!','Be quiet!'],
+['肚子餓了，跟媽媽說？',"Mom, I'm hungry.","Mom, I'm full.","Mom, I'm tired.","Mom, I'm cold."],
+['沒聽清楚老師說什麼，要說？','Sorry? Can you say that again?',"Sorry, I'm late.",'Can you sing a song?',"I can't see."],
+['第一次見到新同學，要說？','Nice to meet you.','See you later.','Long time no see.','Good night.'],
+['同學考試考很好，想稱讚他？','Good job!','Be careful!','Watch out!','Hurry up!'],
+['有車子開過來，要提醒朋友？','Watch out!','Good job!','Come in!','Sit down!'],
+['想知道現在幾點，要問？','What time is it?','What day is it?','How old are you?','Where is it?'],
+['想知道朋友住哪裡，要問？','Where do you live?','What do you like?','How are you?','Who are you?'],
+['晚上睡覺前跟爸媽說？','Good night!','Good morning!','Good afternoon!','Nice to meet you!'],
+['吃飽了不想再吃，要說？',"No, thanks. I'm full.",'Yes, please.',"I'm hungry.",'Here you are.'],
+['把東西遞給別人時，要說？','Here you are.','Thank you.','Excuse me.',"I'm sorry."],
+['想問朋友喜不喜歡貓，要問？','Do you like cats?','Are you a cat?','Is it a cat?','What is a cat?'],
+['外面在下雨，提醒爸爸帶傘？',"It's raining. Take an umbrella.","It's sunny. Wear a cap.","It's hot. Drink water.","It's cold. Open the window."]
+];
+const PHR=[
+['Hurry up!','快一點！','小心！','等一下！','坐下！'],['Watch out!','小心！','快一點！','看這裡！','出去！'],
+['Wait a minute.','等一下。','一分鐘到了。','走開。','很好。'],['Be quiet, please.','請安靜。','請坐下。','請小心。','請排隊。'],
+["I'm full.",'我吃飽了。','我很餓。','我很累。','我很忙。'],['Turn off the light.','把燈關掉。','把燈打開。','轉過身去。','看那盞燈。'],
+['Wash your hands.','去洗手。','舉起手。','拍拍手。','把手擦乾。'],['Clean up your room.','整理你的房間。','去你的房間。','你的房間很乾淨。','打開你的房門。'],
+["Don't worry.",'別擔心。','別說話。','別跑。','別哭。'],["It's my turn.",'輪到我了。','我轉身了。','這是我的。','我回來了。'],
+['Take it easy.','放輕鬆。','拿走它。','這很簡單。','快點拿。'],['Let me see.','讓我看看／想想。','讓我走。','我看不到。','我知道了。'],
+["I'm home!",'我回來了！','我要回家！','這是我家！','我不在家！'],["What's up?",'怎麼了？','往上看！','那是什麼？','你要去哪？'],
+['Same here.','我也是。','一樣的地方。','在這裡。','不一樣。'],['Good luck!','祝你好運！','真好看！','真好吃！','做得好！'],
+['Sit down, please.','請坐下。','請起立。','請進來。','請慢慢說。'],["Let's go!",'我們走吧！','讓我走！','走開！','到了！']
+];
+const GRAM=[
+['I ___ a student.','am','is','are','be'],['She ___ a cat.','has','have','is','do'],['They ___ my friends.','are','is','am','be'],
+['___ you like apples?','Do','Does','Are','Is'],["He ___ like milk.","doesn't","don't","isn't","aren't"],
+['Can I have ___ apple?','an','a','two','many'],['There are three ___.','dogs','dog','a dog','doges'],
+["This is ___ book. It's mine.",'my','me','I','mine'],['Look! The birds ___ flying.','are','is','am','do'],
+['I go to school ___ Monday.','on','in','at','to'],["I get up ___ seven o'clock.",'at','on','in','to'],
+['___ is your name?','What','Who','How','Where'],["___ are you? I'm fine.",'How','What','Who','Where'],
+['I have two ___.','brothers','brother','a brother','brotheres'],['My sister ___ to school every day.','goes','go','going','is go']
+];
+const ONES=['','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'];
+const TENS=['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'];
+const nw=n=>n<20?ONES[n]:TENS[Math.floor(n/10)]+(n%10?'-'+ONES[n%10]:'');
+const engGen=()=>{const r=Math.random();
+ if(r<.30){const d=pick(DLG);return mk(`<span class="scene">${d[0]}</span><span class="dlg">A：${esc(d[1])}<br>B：＿＿＿＿</span>`,d[2],d.slice(3),{say:d[1],small:1})}
+ if(r<.48){const s=pick(SITU);return mk(`<span class="dlg">${s[0]}</span>`,s[1],s.slice(2),{small:1})}
+ if(r<.62){const p=pick(PHR);return mk(`「${esc(p[0])}」<br>是什麼意思？`,p[1],p.slice(2),{say:p[0],small:1})}
+ if(r<.78){const g=pick(GRAM);return mk(`<span class="dlg">${esc(g[0])}</span>`,g[1],g.slice(2),{small:1})}
+ if(r<.86){const n=rnd(13,99);const t=Math.floor(n/10),o=n%10;const w=n<20?[n*10-90<10?n+10:(n-10)*10,n+1,n-1]:[o?o*10+t:n+5,t>1&&o===0&&t<10?t+10:n+10,n-1];
+  return mk('🔊 聽一聽，是哪個數字？',n,w,{say:nw(n),auto:1})}
+ if(r<.93){const h=rnd(1,12);const ws=shuffle([1,2,3,4,5,6,7,8,9,10,11,12].filter(x=>x!==h)).slice(0,3);const f=x=>`It's ${nw(x)} o'clock.`;
+  return mk(`<span class="big">${String.fromCodePoint(0x1F54F+h)}</span>What time is it?`,f(h),ws.map(f),{say:'What time is it?',small:1})}
+ const t=rnd(0,2);const v=pick(V);const others=shuffle(V.filter(x=>x!==v)).slice(0,3);
  if(t===0)return mk(`<span class="big">${v[0]}</span>這是什麼？`,v[1],others.map(x=>x[1]),{say:v[1]});
  if(t===1)return mk(`「${v[1]}」是什麼意思？`,v[2],others.map(x=>x[2]),{say:v[1]});
- if(t===2)return mk(`🔊 聽一聽，選出對的圖`,v[0],others.map(x=>x[0]),{say:v[1],emoji:1,auto:1});
- const s=pick(SENT);const w=s.slice(2).filter(x=>x!==s[1]);return mk(`「${s[0]}」<br>怎麼回答？`,s[1],w,{say:s[0]})};
+ return mk(`🔊 聽一聽，選出對的圖`,v[0],others.map(x=>x[0]),{say:v[1],emoji:1,auto:1})};
 const GEN={math:()=>pick(mathGen)(),chi:chiGen,eng:engGen};
 function makeSet(k){const n=mem.settings.n,out=[],seen=new Set();let g=0;while(out.length<n&&g++<300){const q=GEN[k]();const key=q.q+q.opts[q.a];if(seen.has(key))continue;seen.add(key);out.push(q)}return out}
 function speak(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.85;speechSynthesis.speak(u)}catch(e){}}
@@ -174,15 +264,15 @@ function home(){const d=day(),st=mem.settings;const done=KEYS.filter(k=>d[k]&&d[
 function quiz(k){const set=makeSet(k);let i=0,right=0,wrong=[],t0=Date.now(),lock=false;
  function show(){const q=set[i];lock=false;
   app.innerHTML=`<div class="top"><span>${SUBJ[k].n}　第 ${i+1} / ${set.length} 題</span><span>✅ ${right}</span></div><div class="bar"><i style="width:${i/set.length*100}%"></i></div>
-  <div class="panel"><div class="q">${q.q}</div>${q.say?`<div style="text-align:center;margin:-8px 0 16px"><button class="say" id="say">🔊 再聽一次</button></div>`:''}
+  <div class="panel"><div class="q${q.small?' small':''}">${q.q}</div>${q.say?`<div style="text-align:center;margin:-8px 0 16px"><button class="say" id="say">🔊 再聽一次</button></div>`:''}
   ${k==='math'?`<div class="padbox"><div class="tools"><span class="note">✍️ 計算紙：在這裡寫直式</span><button class="tool on" data-t="pen">筆</button><button class="tool" data-t="eraser">橡皮擦</button><button class="tool" data-t="undo">復原</button><button class="tool" data-t="clear">清空</button></div><canvas id="pad"></canvas></div>`:''}
-  <div class="opts">${q.opts.map((o,j)=>`<button class="opt ${q.emoji?'emoji':''}" data-j="${j}">${esc(o)}</button>`).join('')}</div></div>
+  <div class="opts${q.opts.some(o=>String(o).length>14)?' long':''}">${q.opts.map((o,j)=>`<button class="opt ${q.emoji?'emoji':''}" data-j="${j}">${esc(o)}</button>`).join('')}</div></div>
   <button class="btn ghost" id="quit">離開（這次不算）</button>`;
   if(q.say){document.getElementById('say').onclick=()=>speak(q.say);if(q.auto)speak(q.say)}
   if(k==='math')initPad();
   document.getElementById('quit').onclick=home;
   app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(lock)return;lock=true;const j=+b.dataset.j;const btns=app.querySelectorAll('.opt');btns[q.a].classList.add('ok');
-   if(j===q.a)right++;else{b.classList.add('bad');wrong.push(`${q.q.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim()}（答 ${q.opts[q.a]}，選了 ${q.opts[j]}）`)}
+   if(j===q.a)right++;else{b.classList.add('bad');wrong.push(`${q.q.replace(/<[^>]+>/g,' ').replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&').replace(/\s+/g,' ').trim()}（答 ${q.opts[q.a]}，選了 ${q.opts[j]}）`)}
    setTimeout(()=>{i++;i<set.length?show():finish()},j===q.a?650:1500)})}
  function finish(){const secs=Math.round((Date.now()-t0)/1000);const d=day();const r=d[k]||(d[k]={passed:false,attempts:0});r.attempts++;const pass=right>=mem.settings.pass;
   const first=pass&&!r.passed;
