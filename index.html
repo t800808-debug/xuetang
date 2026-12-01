@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>小學堂 換遊戲時間</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 給小三孩子的溫暖小學堂，家長端冷靜可信
+   IDEA: 每日集章卡——三科蓋滿章，換一張給爸媽的成績單
+   PICTURE: 三枚大印章（數學/國文/英語），完成後蓋上金章
+   COLOUR and TYPE: 深藍底、金色章、米白卡片；Noto Sans TC 粗體
+   LAYOUT: 上方印章卡，下方作答區；手機單欄 */
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f1e4,#0b1630);--card:light-dark(#fffdf7,#13234a);--ink:light-dark(#14213d,#f3ecd8);
+--mute:light-dark(#5b6479,#a9b2c8);--navy:#13234a;--gold:#d4a73a;--gold2:#f2d27a;--ok:#2f9e6a;--bad:#d1495b;--line:light-dark(#e6dcc3,#24365f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--navy);color:#f3ecd8;padding:18px max(5vw,16px) 22px;display:flex;align-items:center;gap:12px}
+header h1{font-size:clamp(24px,5vw,34px);line-height:1.1;margin:0;font-weight:900;flex:1}
+header h1 small{display:block;font-size:14px;font-weight:500;color:var(--gold2);margin-top:4px}
+.icon{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--gold);background:none;color:var(--gold2);font-size:20px;cursor:pointer}
+main{max-width:760px;margin:0 auto;padding:20px max(4vw,14px) 60px}
+.stamps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.stamp{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:18px 10px 16px;text-align:center;cursor:pointer;font-family:inherit;font-size:inherit;color:inherit;position:relative;transition:transform .15s}
+.stamp:active{transform:scale(.97)}
+.stamp .seal{width:84px;height:84px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;font-size:38px;font-weight:900;border:3px dashed var(--line);color:var(--mute)}
+.stamp.done .seal{border:4px solid var(--gold);background:radial-gradient(circle at 35% 30%,var(--gold2),var(--gold));color:var(--navy);box-shadow:0 4px 0 #a88022;transform:rotate(-8deg)}
+.stamp b{display:block;font-size:20px}.stamp span{font-size:14px;color:var(--mute)}
+.bar{height:14px;background:var(--line);border-radius:9px;overflow:hidden;margin:22px 0 8px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--gold2));transition:width .4s}
+.reward{display:flex;justify-content:space-between;align-items:baseline;font-weight:700}
+.reward em{font-style:normal;font-size:30px;color:var(--gold)}
+.btn{display:block;width:100%;min-height:56px;border:0;border-radius:16px;font:700 19px/1.2 "Noto Sans TC",system-ui,sans-serif;cursor:pointer;margin-top:14px;padding:12px;text-align:center;text-decoration:none}
+.btn.main{background:var(--gold);color:var(--navy);box-shadow:0 4px 0 #a88022}
+.btn.line{background:#06c755;color:#fff}
+.btn.ghost{background:none;border:2px solid var(--line);color:var(--ink)}
+.btn:disabled{opacity:.45}
+.panel{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:20px;margin-top:20px}
+.q{font-size:clamp(24px,6vw,34px);font-weight:900;text-align:center;margin:18px 0 22px;line-height:1.3}
+.q .big{font-size:72px;display:block;line-height:1.1}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.opt{min-height:76px;border-radius:18px;border:2.5px solid var(--line);background:var(--bg);color:var(--ink);font:700 clamp(20px,5vw,26px)/1.2 "Noto Sans TC",system-ui,sans-serif;cursor:pointer;padding:8px}
+.opt.ok{background:var(--ok);border-color:var(--ok);color:#fff}.opt.bad{background:var(--bad);border-color:var(--bad);color:#fff}
+.opt.emoji{font-size:44px}
+.top{display:flex;justify-content:space-between;align-items:center;font-weight:700;color:var(--mute)}
+.say{border:0;background:var(--navy);color:var(--gold2);border-radius:14px;min-height:48px;padding:0 18px;font:700 17px "Noto Sans TC",system-ui,sans-serif;cursor:pointer}
+textarea,input{width:100%;font:16px/1.5 "Noto Sans TC",system-ui,sans-serif;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--bg);color:var(--ink)}
+textarea{min-height:200px}
+label{display:block;font-weight:700;margin:14px 0 6px}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.note{font-size:14px;color:var(--mute)}
+.res{font-size:60px;text-align:center;margin:6px 0}
+.hide{display:none}
+.verify{font-weight:900;font-size:20px;padding:12px;border-radius:12px;text-align:center;margin-top:12px}
+.verify.ok{background:#d7f2e4;color:#17603e}.verify.bad{background:#fbdde1;color:#8e1d2c}
+h2{margin:0 0 6px;font-size:24px}
+.padbox{margin:0 0 16px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}.tools .note{flex:1 1 100%}
+.tool{min-height:44px;min-width:64px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:700 16px "Noto Sans TC",system-ui,sans-serif;cursor:pointer;padding:0 12px}
+.tool.on{background:var(--navy);border-color:var(--navy);color:var(--gold2)}
+#pad{display:block;width:100%;height:clamp(240px,42vh,420px);border-radius:16px;border:2px solid var(--line);touch-action:none;cursor:crosshair;
+background-color:var(--bg);background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:32px 32px;background-position:-1px -1px}
+ol.guide{padding-left:1.3em;margin:8px 0 0}ol.guide li{margin:6px 0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><h1 id="hello">小學堂<small>完成三科，換遊戲時間</small></h1><button class="icon" id="parentBtn" aria-label="家長設定">⚙</button></header>
+<main id="app"></main>
+<script>
+{
+const SUBJ={math:{n:'數學',s:'數'},chi:{n:'國文',s:'國'},eng:{n:'英語',s:'英'}};
+const KEYS=['math','chi','eng'];
+const DEF={name:'小朋友',pin:'',min:{math:10,chi:10,eng:10},n:10,pass:8,topic:''};
+let mem={settings:JSON.parse(JSON.stringify(DEF)),days:{},outbox:[]};
+try{const s=JSON.parse(localStorage.getItem('xuetang')||'null');if(s)mem=Object.assign(mem,s);mem.settings=Object.assign(JSON.parse(JSON.stringify(DEF)),mem.settings);mem.outbox=mem.outbox||[]}catch(e){}
+const save=()=>{try{localStorage.setItem('xuetang',JSON.stringify(mem))}catch(e){}};
+if(!mem.settings.topic){const c='abcdefghijkmnpqrstuvwxyz23456789';let t='xuetang-';const r=new Uint32Array(14);crypto.getRandomValues(r);r.forEach(x=>t+=c[x%c.length]);mem.settings.topic=t;save()}
+
+/* ---------- 自動通知家長（ntfy） ---------- */
+let flushing=false;
+async function flush(){if(flushing||!mem.outbox.length)return;flushing=true;
+ while(mem.outbox.length){const m=mem.outbox[0];
+  try{const r=await fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:mem.settings.topic,title:m.title,message:m.message,tags:m.tags||[],priority:m.priority||3})});if(!r.ok)throw 0;mem.outbox.shift();save()}
+  catch(e){flushing=false;setTimeout(flush,30000);updateSend();return}}
+ flushing=false;updateSend()}
+function notify(title,message,tags,priority){mem.outbox.push({title,message,tags,priority,at:Date.now()});save();flush()}
+function updateSend(){const el=document.getElementById('sendst');if(el)el.textContent=mem.outbox.length?`⏳ 還有 ${mem.outbox.length} 則通知等待送出（請確認有連上網路）`:'✅ 已自動通知爸爸媽媽'}
+addEventListener('online',flush);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const day=()=>mem.days[today()]||(mem.days[today()]={});
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick=a=>a[rnd(0,a.length-1)];
+const app=document.getElementById('app');
+const mmss=s=>Math.floor(s/60)+'分'+(s%60)+'秒';
+
+/* ---------- 題庫 ---------- */
+function mk(q,ans,wrongs,extra){let w=[...new Set(wrongs.map(String))].filter(x=>x!==String(ans)&&x!=='0'&&!x.startsWith('-'));
+ if(w.length<3&&typeof ans==='number')for(const x of numWrong(ans))if(w.length<3&&!w.includes(String(x)))w.push(String(x));
+ if(typeof ans==='number')w=w.map(Number);
+ const o=shuffle([ans,...w.slice(0,3)]);return Object.assign({q,opts:o,a:o.indexOf(ans)},extra||{})}
+function numWrong(ans){const s=new Set();const d=ans<20?[1,2,3,-1,-2,-3]:ans<200?[1,2,10,-1,-2,-10,5,-5,20]:[1,2,10,-1,-2,-10,20,100,-100];let g=0;while(s.size<3&&g++<99){const v=ans+pick(d);if(v>0&&v!==ans)s.add(v)}return [...s]}
+/* 三年級乘除：二/三位數×一位數、整十整百、二/三位數÷一位數（含餘數）、□ 填空、驗算、應用題 */
+function remWrong(q,r,b,fmt){const s=new Set();const c=[[q,r+1],[q+1,r],[q-1,r+b],[q,b-r],[q+1,r-1],[q-1,r]];
+ for(const [x,y] of shuffle(c)){if(x>0&&y>=0&&!(x===q&&y===r))s.add(fmt(x,y));if(s.size===3)break}return [...s]}
+const RF=(q,r)=>`商 ${q} 餘 ${r}`;
+const mathGen=[
+()=>{const a=rnd(13,99),b=rnd(3,9);return mk(`${a} × ${b} = ?`,a*b,numWrong(a*b))},
+()=>{const a=rnd(102,489),b=rnd(2,9);return mk(`${a} × ${b} = ?`,a*b,numWrong(a*b))},
+()=>{const a=pick([20,30,40,50,60,70,80,90,200,300,400,500,600,700,800,900]),b=rnd(2,9);return mk(`${a} × ${b} = ?`,a*b,[a*b/10,a*b*10,a*b+a])},
+()=>{const b=rnd(2,9),q=rnd(Math.max(2,Math.ceil(10/b)),Math.floor(99/b));return mk(`${b*q} ÷ ${b} = ?`,q,numWrong(q))},
+()=>{const b=rnd(3,9),q=rnd(2,Math.floor(90/b)),r=rnd(1,b-1);return mk(`${b*q+r} ÷ ${b} = ?`,RF(q,r),remWrong(q,r,b,RF))},
+()=>{const b=rnd(2,9),q=rnd(Math.ceil(100/b),Math.min(250,Math.floor(999/b)));return mk(`${b*q} ÷ ${b} = ?`,q,numWrong(q))},
+()=>{const b=rnd(3,9),q=rnd(Math.ceil(100/b),Math.min(150,Math.floor(990/b))),r=rnd(1,b-1);return mk(`${b*q+r} ÷ ${b} = ?`,RF(q,r),remWrong(q,r,b,RF))},
+()=>{const b=rnd(2,9),x=rnd(3,12);return Math.random()<.5?mk(`□ × ${b} = ${b*x}，□ 是多少？`,x,numWrong(x)):mk(`${b*x} ÷ □ = ${x}，□ 是多少？`,b,numWrong(b))},
+()=>{const b=rnd(3,9),q=rnd(4,20),r=rnd(1,b-1),n=b*q+r;return mk(`□ ÷ ${b} = ${q} 餘 ${r}，□ 是多少？`,n,[b*q,b*q-r,n+b])},
+()=>{const a=rnd(12,35),b=rnd(3,9);return mk(`操場上每排站 ${a} 人，共 ${b} 排，一共有幾人？`,a*b,[a+b,...numWrong(a*b).slice(0,2)])},
+()=>{const b=rnd(3,9),q=rnd(3,15),r=rnd(1,b-1),n=b*q+r;const F=(x,y)=>`${x} 袋，剩 ${y} 顆`;return mk(`${n} 顆糖，每袋裝 ${b} 顆，可以裝幾袋？剩幾顆？`,F(q,r),remWrong(q,r,b,F))},
+()=>{const b=rnd(4,9),q=rnd(3,12),r=rnd(1,b-1),n=b*q+r;return mk(`${n} 位同學去校外教學，每台車坐 ${b} 人，至少要幾台車？`,q+1,[q,q+2,r])},
+()=>{const p=rnd(12,48),b=rnd(3,9);return mk(`一枝筆 ${p} 元，買 ${b} 枝要付幾元？`,p*b,numWrong(p*b))},
+()=>{const b=rnd(3,8),q=rnd(12,60);return mk(`${b*q} 元平分給 ${b} 個人，每人分到幾元？`,q,numWrong(q))}
+];
+const CHI=[
+['「河」的部首是？','水（氵）','口','可','木'],['「媽」的部首是？','女','馬','口','人'],['「想」的部首是？','心','木','目','相'],
+['「爸」的部首是？','父','巴','八','手'],['「蝶」的注音是？','ㄉㄧㄝˊ','ㄉㄧㄝˋ','ㄊㄧㄝˊ','ㄉㄧㄢˊ'],['「鼻」的注音是？','ㄅㄧˊ','ㄅㄧˋ','ㄆㄧˊ','ㄅㄟˊ'],
+['一（　）魚','條','隻','個','張'],['一（　）紙','張','條','本','顆'],['一（　）房子','棟','條','顆','隻'],['一（　）花','朵','棵','條','張'],
+['一（　）二鳥','石','心','天','手'],['三心二（　）','意','思','想','心'],['（　）頭蛇尾','虎','龍','馬','牛'],['自言自（　）','語','話','說','言'],
+['「熱鬧」的相反詞是？','安靜','熱情','快樂','吵鬧'],['「勇敢」的相反詞是？','膽小','勇氣','大膽','聰明'],['「美麗」的相似詞是？','漂亮','醜陋','高大','可愛'],
+['哪一個是正確的？','再見','在見','再現','在現'],['哪一個是正確的？','已經','以經','己經','已徑'],['哪一個是正確的？','因為','因位','音為','因爲了'],
+['「春眠不覺曉」下一句是？','處處聞啼鳥','夜來風雨聲','花落知多少','低頭思故鄉'],['「床前明月光」下一句是？','疑是地上霜','舉頭望明月','低頭思故鄉','處處聞啼鳥'],
+['小明「高興」得跳起來，「高興」可以換成？','開心','難過','生氣','害怕'],['「雨下得很大」可以說成？','傾盆大雨','風和日麗','雨過天晴','烏雲密布']
+];
+const chiGen=()=>{const r=pick(CHI);return mk(r[0],r[1],r.slice(2))};
+const V=[['🍎','apple','蘋果'],['🍌','banana','香蕉'],['🍊','orange','柳橙'],['🐶','dog','狗'],['🐱','cat','貓'],['🐟','fish','魚'],['🐦','bird','鳥'],['🐘','elephant','大象'],['🦁','lion','獅子'],['🐵','monkey','猴子'],['🚗','car','汽車'],['🚌','bus','公車'],['📚','book','書'],['✏️','pencil','鉛筆'],['☀️','sun','太陽'],['🌙','moon','月亮'],['⭐','star','星星'],['🎂','cake','蛋糕'],['🥚','egg','蛋'],['🏠','house','房子'],['👁️','eye','眼睛'],['👂','ear','耳朵'],['✋','hand','手'],['🦶','foot','腳']];
+const SENT=[['How are you?',"I'm fine, thank you.",'I am ten.','It is a cat.','Yes, I do.'],['What is this?','It is a pen.','I am fine.','Good morning.','Thank you.'],['How old are you?',"I'm nine.","I'm fine.",'It is red.','Goodbye.'],['What color is it?',"It's blue.","It's a dog.","I'm Amy.",'Yes, it is.'],['Nice to meet you.','Nice to meet you, too.','See you.','No, thanks.','It is a book.'],['Good night.','Good night.','Good morning.','Hello.','Thank you.']];
+const engGen=()=>{const t=rnd(0,3);const v=pick(V);const others=shuffle(V.filter(x=>x!==v)).slice(0,3);
+ if(t===0)return mk(`<span class="big">${v[0]}</span>這是什麼？`,v[1],others.map(x=>x[1]),{say:v[1]});
+ if(t===1)return mk(`「${v[1]}」是什麼意思？`,v[2],others.map(x=>x[2]),{say:v[1]});
+ if(t===2)return mk(`🔊 聽一聽，選出對的圖`,v[0],others.map(x=>x[0]),{say:v[1],emoji:1,auto:1});
+ const s=pick(SENT);const w=s.slice(2).filter(x=>x!==s[1]);return mk(`「${s[0]}」<br>怎麼回答？`,s[1],w,{say:s[0]})};
+const GEN={math:()=>pick(mathGen)(),chi:chiGen,eng:engGen};
+function makeSet(k){const n=mem.settings.n,out=[],seen=new Set();let g=0;while(out.length<n&&g++<300){const q=GEN[k]();const key=q.q+q.opts[q.a];if(seen.has(key))continue;seen.add(key);out.push(q)}return out}
+function speak(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.85;speechSynthesis.speak(u)}catch(e){}}
+
+/* ---------- 驗證碼 ---------- */
+function fnv(s){let h=2166136261;for(const c of s){h^=c.codePointAt(0);h=Math.imul(h,16777619)>>>0}return String(h%1000000).padStart(6,'0')}
+function canon(o){return [o.name,o.date,...KEYS.map(k=>{const r=o.s[k];return r?`${k}:${r.best}/${r.total}:${r.secs}:${r.attempts}`:`${k}:x`}),o.minutes].join('|')}
+function parseReport(t){const o={s:{}};const m1=t.match(/姓名：(.+)/),m2=t.match(/日期：(\d{4}-\d{2}-\d{2})/),m3=t.match(/可兌換遊戲時間：(\d+) 分鐘/),m4=t.match(/驗證碼：(\d{6})/);
+ if(!m1||!m2||!m3||!m4)return null;o.name=m1[1].trim();o.date=m2[1];o.minutes=+m3[1];o.code=m4[1];
+ for(const k of KEYS){const re=new RegExp(SUBJ[k].n+'：(\\d+)/(\\d+)，用時 (\\d+)分(\\d+)秒，嘗試 (\\d+) 次');const m=t.match(re);o.s[k]=m?{best:+m[1],total:+m[2],secs:+m[3]*60+ +m[4],attempts:+m[5]}:null}return o}
+function buildReport(){const d=day(),st=mem.settings;const o={name:st.name,date:today(),s:{},minutes:0};const lines=['📚 學習完成回報','姓名：'+st.name,'日期：'+o.date];const extra=[];
+ for(const k of KEYS){const r=d[k];if(r&&r.passed){o.s[k]={best:r.best,total:r.total,secs:r.secs,attempts:r.attempts};o.minutes+=+st.min[k];lines.push(`${SUBJ[k].n}：${r.best}/${r.total}，用時 ${mmss(r.secs)}，嘗試 ${r.attempts} 次`);
+   if(r.secs/r.total<3)extra.push(`⚠️ ${SUBJ[k].n}平均每題不到 3 秒，可能是亂猜`);(r.wrong||[]).forEach(w=>extra.push(`・${SUBJ[k].n}錯題：${w}`))}
+  else{o.s[k]=null;lines.push(`${SUBJ[k].n}：未完成${r?`（已嘗試 ${r.attempts} 次）`:''}`)}}
+ lines.push(`可兌換遊戲時間：${o.minutes} 分鐘`);lines.push('驗證碼：'+(st.pin?fnv(st.pin+'|'+canon(o)):'（家長尚未設定密碼）'));
+ if(extra.length)lines.push('———',...extra);return lines.join('\n')}
+
+/* ---------- 畫面 ---------- */
+function home(){const d=day(),st=mem.settings;const done=KEYS.filter(k=>d[k]&&d[k].passed).length;const mins=KEYS.reduce((a,k)=>a+(d[k]&&d[k].passed?+st.min[k]:0),0);const total=KEYS.reduce((a,k)=>a+ +st.min[k],0);
+ document.getElementById('hello').innerHTML=`${esc(st.name)}的小學堂<small>${today()}・三科完成，換遊戲時間</small>`;
+ app.innerHTML=`<div class="stamps">${KEYS.map(k=>{const r=d[k];const ok=r&&r.passed;return `<button class="stamp ${ok?'done':''}" data-k="${k}"><div class="seal">${ok?'✓':SUBJ[k].s}</div><b>${SUBJ[k].n}</b><span>${ok?`${r.best}/${r.total} 已完成`:`+${st.min[k]} 分鐘`}</span></button>`}).join('')}</div>
+ <div class="bar"><i style="width:${done/3*100}%"></i></div>
+ <div class="reward"><span>今天已賺到</span><span><em>${mins}</em> / ${total} 分鐘</span></div>
+ ${done===3?`<div class="panel" style="text-align:center"><div class="res">🏆</div><h2>三科都完成了！</h2><p class="note">爸爸媽媽已經收到通知了。到「螢幕使用時間」按「要求更多時間」，等爸媽核准就可以玩囉。</p></div>`
+ :`<p class="note" style="margin-top:18px">點上面的印章開始上課。每科 ${st.n} 題，答對 ${st.pass} 題以上就能蓋章。</p>`}
+ <p class="note" id="sendst"></p>`;
+ app.querySelectorAll('.stamp').forEach(b=>b.onclick=()=>quiz(b.dataset.k));if(mem.outbox.length||done)updateSend()}
+
+function quiz(k){const set=makeSet(k);let i=0,right=0,wrong=[],t0=Date.now(),lock=false;
+ function show(){const q=set[i];lock=false;
+  app.innerHTML=`<div class="top"><span>${SUBJ[k].n}　第 ${i+1} / ${set.length} 題</span><span>✅ ${right}</span></div><div class="bar"><i style="width:${i/set.length*100}%"></i></div>
+  <div class="panel"><div class="q">${q.q}</div>${q.say?`<div style="text-align:center;margin:-8px 0 16px"><button class="say" id="say">🔊 再聽一次</button></div>`:''}
+  ${k==='math'?`<div class="padbox"><div class="tools"><span class="note">✍️ 計算紙：在這裡寫直式</span><button class="tool on" data-t="pen">筆</button><button class="tool" data-t="eraser">橡皮擦</button><button class="tool" data-t="undo">復原</button><button class="tool" data-t="clear">清空</button></div><canvas id="pad"></canvas></div>`:''}
+  <div class="opts">${q.opts.map((o,j)=>`<button class="opt ${q.emoji?'emoji':''}" data-j="${j}">${esc(o)}</button>`).join('')}</div></div>
+  <button class="btn ghost" id="quit">離開（這次不算）</button>`;
+  if(q.say){document.getElementById('say').onclick=()=>speak(q.say);if(q.auto)speak(q.say)}
+  if(k==='math')initPad();
+  document.getElementById('quit').onclick=home;
+  app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(lock)return;lock=true;const j=+b.dataset.j;const btns=app.querySelectorAll('.opt');btns[q.a].classList.add('ok');
+   if(j===q.a)right++;else{b.classList.add('bad');wrong.push(`${q.q.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim()}（答 ${q.opts[q.a]}，選了 ${q.opts[j]}）`)}
+   setTimeout(()=>{i++;i<set.length?show():finish()},j===q.a?650:1500)})}
+ function finish(){const secs=Math.round((Date.now()-t0)/1000);const d=day();const r=d[k]||(d[k]={passed:false,attempts:0});r.attempts++;const pass=right>=mem.settings.pass;
+  const first=pass&&!r.passed;
+  if(pass&&(!r.passed||right>r.best)){Object.assign(r,{passed:true,best:right,total:set.length,secs,wrong})}save();
+  const nm=mem.settings.name,fast=secs/set.length<3?'\n⚠️ 平均每題不到 3 秒，可能是亂猜':'';
+  if(!pass)notify(`📝 ${nm}${SUBJ[k].n}未過關`,`答對 ${right}/${set.length}，用時 ${mmss(secs)}，今天第 ${r.attempts} 次嘗試${fast}`,['pencil'],2);
+  else if(KEYS.every(x=>d[x]&&d[x].passed)&&first)notify(`🏆 ${nm}今天三科全部完成`,buildReport(),['trophy'],4);
+  else notify(`✅ ${nm}完成${SUBJ[k].n}`,`答對 ${right}/${set.length}，用時 ${mmss(secs)}，第 ${r.attempts} 次嘗試${fast}${wrong.length?'\n錯題：\n・'+wrong.join('\n・'):''}`,['white_check_mark'],3);
+  app.innerHTML=`<div class="panel" style="text-align:center"><div class="res">${pass?'🎉':'💪'}</div><h2>${SUBJ[k].n}：答對 ${right} / ${set.length} 題</h2>
+  <p>${pass?`蓋章成功！賺到 ${mem.settings.min[k]} 分鐘遊戲時間。`:`還差一點點，要答對 ${mem.settings.pass} 題才能蓋章，再試一次吧！`}</p>
+  <button class="btn main" id="a">${pass?'回到集章卡':'再挑戰一次'}</button>${pass?'':'<button class="btn ghost" id="b">回到集章卡</button>'}</div>`;
+  document.getElementById('a').onclick=pass?home:()=>quiz(k);if(!pass)document.getElementById('b').onclick=home}
+ show()}
+
+/* ---------- 手寫計算紙 ---------- */
+let padRO=null;
+function initPad(){const cv=document.getElementById('pad');if(!cv||!cv.getContext)return;const ctx=cv.getContext('2d');if(!ctx)return;
+ const strokes=[];let cur=null,mode='pen',penSeen=false;
+ const ink=()=>getComputedStyle(document.body).color;
+ function seg(s,i){const a=s.pts[i-1],b=s.pts[i];ctx.globalCompositeOperation=s.mode==='eraser'?'destination-out':'source-over';ctx.strokeStyle=s.color;ctx.lineWidth=s.mode==='eraser'?28:b[2];ctx.lineCap=ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()}
+ function dot(s){const p=s.pts[0];ctx.globalCompositeOperation=s.mode==='eraser'?'destination-out':'source-over';ctx.fillStyle=s.color;ctx.beginPath();ctx.arc(p[0],p[1],(s.mode==='eraser'?28:p[2])/2,0,7);ctx.fill()}
+ function redraw(){const d=devicePixelRatio||1;ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,cv.width,cv.height);strokes.forEach(s=>{dot(s);for(let i=1;i<s.pts.length;i++)seg(s,i)})}
+ function size(){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);redraw()}
+ if(padRO)padRO.disconnect();padRO=new ResizeObserver(size);padRO.observe(cv);size();
+ const pt=e=>{const r=cv.getBoundingClientRect();const pr=e.pointerType==='pen'&&e.pressure>0?e.pressure:.5;return [e.clientX-r.left,e.clientY-r.top,2+pr*4]};
+ cv.addEventListener('pointerdown',e=>{if(e.pointerType==='pen')penSeen=true;if(penSeen&&e.pointerType==='touch')return;e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}
+  cur={mode,color:ink(),pts:[pt(e)],id:e.pointerId};strokes.push(cur);dot(cur)});
+ cv.addEventListener('pointermove',e=>{if(!cur||e.pointerId!==cur.id)return;e.preventDefault();const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];for(const ev of (evs.length?evs:[e])){cur.pts.push(pt(ev));seg(cur,cur.pts.length-1)}});
+ const end=e=>{if(cur&&e.pointerId===cur.id)cur=null};cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+ app.querySelectorAll('.tool').forEach(b=>b.onclick=()=>{const t=b.dataset.t;
+  if(t==='undo'){strokes.pop();redraw();return}if(t==='clear'){strokes.length=0;redraw();return}
+  mode=t;app.querySelectorAll('.tool[data-t=pen],.tool[data-t=eraser]').forEach(x=>x.classList.toggle('on',x===b))})}
+
+function report(){const t=buildReport();
+ app.innerHTML=`<div class="panel"><h2>成績單</h2><p class="note">按「複製」後貼到 LINE 給爸媽，或直接按 LINE 按鈕。</p><textarea id="rt" readonly>${esc(t)}</textarea>
+ <button class="btn main" id="cp">複製成績單</button><a class="btn line" href="https://line.me/R/msg/text/?${encodeURIComponent(t)}" target="_blank" rel="noopener">用 LINE 傳送</a>
+ <button class="btn ghost" id="bk">回到集章卡</button><p class="note" id="msg"></p></div>`;
+ document.getElementById('cp').onclick=async()=>{const m=document.getElementById('msg');try{await navigator.clipboard.writeText(t);m.textContent='已複製，可以貼上了！'}catch(e){const a=document.getElementById('rt');a.focus();a.select();m.textContent='請長按上面的文字，選「全選」→「拷貝」。'}};
+ document.getElementById('bk').onclick=home}
+
+/* ---------- 家長區 ---------- */
+function gate(){const st=mem.settings;
+ app.innerHTML=`<div class="panel"><h2>家長專區</h2>${st.pin?'<label for="p">請輸入家長密碼</label>':'<label for="p">第一次使用：請設定 4 位數家長密碼</label><p class="note">密碼也用來產生成績單的驗證碼，請不要告訴小朋友。</p>'}
+ <input id="p" type="password" inputmode="numeric" maxlength="8" autocomplete="off"><button class="btn main" id="go">${st.pin?'進入':'設定密碼'}</button><button class="btn ghost" id="bk">返回</button><p class="note" id="msg"></p></div>`;
+ document.getElementById('bk').onclick=home;
+ document.getElementById('go').onclick=()=>{const v=document.getElementById('p').value.trim();const m=document.getElementById('msg');
+  if(!st.pin){if(!/^\d{4,8}$/.test(v)){m.textContent='請輸入 4–8 位數字';return}st.pin=v;save();parent()}else if(v===st.pin)parent();else m.textContent='密碼不正確'}}
+
+function parent(){const st=mem.settings;
+ app.innerHTML=`<div class="panel"><h2>家長通知</h2><p class="note">小朋友每完成或沒通過一科，這台裝置就會自動推播到你的手機，小朋友不用也無法自己回報。</p><ol class="guide">
+ <li>在你的 iPhone 安裝 App Store 上的「ntfy」。</li>
+ <li>打開 ntfy → 右上角「＋」→ 輸入下面的頻道名稱 → Subscribe。</li>
+ <li>按「傳送測試通知」，你的手機應該會跳出通知。</li></ol>
+ <label>頻道名稱（等同密碼，請勿外流）</label><input id="tp" value="${esc(st.topic)}" readonly>
+ <button class="btn main" id="tst">傳送測試通知</button><button class="btn ghost" id="cpt">複製頻道名稱</button><p class="note" id="tmsg"></p></div>
+ <div class="panel"><h2>驗證成績單</h2><p class="note">三科完成的通知裡附有驗證碼。若想再確認內容沒被動過，把通知文字貼在這裡並輸入家長密碼。</p>
+ <textarea id="vt" placeholder="把收到的成績單整段貼在這裡"></textarea><label for="vp">家長密碼</label><input id="vp" type="password" inputmode="numeric">
+ <button class="btn main" id="vb">檢查是否被修改</button><div id="vr"></div></div>
+ <div class="panel"><h2>設定</h2><label for="nm">小朋友的名字</label><input id="nm" value="${esc(st.name)}">
+ <label>每科完成可得遊戲分鐘</label><div class="row">${KEYS.map(k=>`<div><span class="note">${SUBJ[k].n}</span><input type="number" min="0" max="120" id="m_${k}" value="${st.min[k]}"></div>`).join('')}</div>
+ <div class="row" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><label for="nq">每科題數</label><input type="number" id="nq" min="5" max="30" value="${st.n}"></div><div><label for="ps">及格題數</label><input type="number" id="ps" min="1" max="30" value="${st.pass}"></div></div>
+ <label for="np">修改家長密碼（留空不改）</label><input id="np" type="password" inputmode="numeric">
+ <button class="btn main" id="sv">儲存設定</button><button class="btn ghost" id="rs">清除今天的進度</button><button class="btn ghost" id="bk">回到集章卡</button><p class="note" id="msg"></p></div>
+ <div class="panel"><h2>搭配 iPad 螢幕使用時間</h2><ol class="guide">
+ <li>在家長手機：設定 → 螢幕使用時間 → 小朋友 → App 使用限制，把「遊戲」設成很短（例如 15 分鐘）。</li>
+ <li>小朋友完成三科後，你會在 ntfy 收到「三科全部完成」的通知與可給的分鐘數。</li>
+ <li>小朋友在遊戲被鎖時按「要求更多時間」，你對照通知核准對應的分鐘數。</li></ol>
+ <p class="note">這個頁面的進度只存在這台裝置的瀏覽器裡，清除 Safari 資料會一起清掉。</p></div>`;
+ document.getElementById('tst').onclick=async()=>{const m=document.getElementById('tmsg');m.textContent='傳送中…';
+  try{const r=await fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:st.topic,title:'🔔 小學堂測試通知',message:`連線成功！之後${st.name}的學習進度會自動通知到這裡。`,tags:['bell']})});m.textContent=r.ok?'已送出，請看手機是否收到。':'送出失敗（'+r.status+'）'}catch(e){m.textContent='送不出去：請確認網路，或此頁面是否放在允許連外的網址（見說明）。'}};
+ document.getElementById('cpt').onclick=async()=>{try{await navigator.clipboard.writeText(st.topic);document.getElementById('tmsg').textContent='已複製'}catch(e){const i=document.getElementById('tp');i.focus();i.select()}};
+ document.getElementById('vb').onclick=()=>{const o=parseReport(document.getElementById('vt').value);const pin=document.getElementById('vp').value.trim();const box=document.getElementById('vr');
+  if(!o){box.innerHTML='<div class="verify bad">看不懂這份成績單，請整段貼上</div>';return}
+  const ok=fnv(pin+'|'+canon(o))===o.code;
+  box.innerHTML=ok?`<div class="verify ok">✅ 驗證通過：${esc(o.date)} 可給 ${o.minutes} 分鐘</div>${o.date!==today()?'<p class="note">⚠️ 注意：這不是今天的成績單</p>':''}`:'<div class="verify bad">❌ 驗證失敗：內容被改過，或密碼不對</div>'};
+ document.getElementById('sv').onclick=()=>{st.name=document.getElementById('nm').value.trim()||'小朋友';KEYS.forEach(k=>st.min[k]=Math.max(0,Math.min(120,+document.getElementById('m_'+k).value||0)));
+  st.n=Math.max(5,Math.min(30,+document.getElementById('nq').value||10));st.pass=Math.max(1,Math.min(st.n,+document.getElementById('ps').value||8));
+  const np=document.getElementById('np').value.trim();const m=document.getElementById('msg');if(np){if(!/^\d{4,8}$/.test(np)){m.textContent='新密碼需 4–8 位數字';return}st.pin=np}save();m.textContent='已儲存'};
+ document.getElementById('rs').onclick=()=>{delete mem.days[today()];save();document.getElementById('msg').textContent='今天的進度已清除'};
+ document.getElementById('bk').onclick=home}
+
+document.getElementById('parentBtn').onclick=gate;
+window.__t={buildReport,parseReport,canon,fnv,makeSet,mem};
+home();flush();
+}
+</script>
+</body>
+</html>
