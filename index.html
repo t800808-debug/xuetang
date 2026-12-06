@@ -109,7 +109,7 @@ function mk(q,ans,wrongs,extra){let w=[...new Set(wrongs.map(String))].filter(x=
  if(typeof ans==='number')w=w.map(Number);
  const o=shuffle([ans,...w.slice(0,3)]);return Object.assign({q,opts:o,a:o.indexOf(ans)},extra||{})}
 function numWrong(ans){const s=new Set();const d=ans<20?[1,2,3,-1,-2,-3]:ans<200?[1,2,10,-1,-2,-10,5,-5,20]:[1,2,10,-1,-2,-10,20,100,-100];let g=0;while(s.size<3&&g++<99){const v=ans+pick(d);if(v>0&&v!==ans)s.add(v)}return [...s]}
-/* 三年級乘除：二/三位數×一位數、整十整百、二/三位數÷一位數（含餘數）、□ 填空、驗算、應用題 */
+/* 三年級乘除：二/三位數×一位數、整十整百、二位數÷一位數（含餘數，被除數最多 99）、□ 填空、驗算、應用題 */
 function remWrong(q,r,b,fmt){const s=new Set();const c=[[q,r+1],[q+1,r],[q-1,r+b],[q,b-r],[q+1,r-1],[q-1,r]];
  for(const [x,y] of shuffle(c)){if(x>0&&y>=0&&!(x===q&&y===r))s.add(fmt(x,y));if(s.size===3)break}return [...s]}
 const RF=(q,r)=>`商 ${q} 餘 ${r}`;
@@ -119,15 +119,15 @@ const mathGen=[
 ()=>{const a=pick([20,30,40,50,60,70,80,90,200,300,400,500,600,700,800,900]),b=rnd(2,9);return mk(`${a} × ${b} = ?`,a*b,[a*b/10,a*b*10,a*b+a])},
 ()=>{const b=rnd(2,9),q=rnd(Math.max(2,Math.ceil(10/b)),Math.floor(99/b));return mk(`${b*q} ÷ ${b} = ?`,q,numWrong(q))},
 ()=>{const b=rnd(3,9),q=rnd(2,Math.floor(90/b)),r=rnd(1,b-1);return mk(`${b*q+r} ÷ ${b} = ?`,RF(q,r),remWrong(q,r,b,RF))},
-()=>{const b=rnd(2,9),q=rnd(Math.ceil(100/b),Math.min(250,Math.floor(999/b)));return mk(`${b*q} ÷ ${b} = ?`,q,numWrong(q))},
-()=>{const b=rnd(3,9),q=rnd(Math.ceil(100/b),Math.min(150,Math.floor(990/b))),r=rnd(1,b-1);return mk(`${b*q+r} ÷ ${b} = ?`,RF(q,r),remWrong(q,r,b,RF))},
-()=>{const b=rnd(2,9),x=rnd(3,12);return Math.random()<.5?mk(`□ × ${b} = ${b*x}，□ 是多少？`,x,numWrong(x)):mk(`${b*x} ÷ □ = ${x}，□ 是多少？`,b,numWrong(b))},
-()=>{const b=rnd(3,9),q=rnd(4,20),r=rnd(1,b-1),n=b*q+r;return mk(`□ ÷ ${b} = ${q} 餘 ${r}，□ 是多少？`,n,[b*q,b*q-r,n+b])},
+()=>{const b=rnd(2,4),q=rnd(10,Math.floor(99/b));return mk(`${b*q} ÷ ${b} = ?`,q,numWrong(q))},
+()=>{const b=rnd(2,4),r=rnd(1,b-1),q=rnd(10,Math.floor((99-r)/b));return mk(`${b*q+r} ÷ ${b} = ?`,RF(q,r),remWrong(q,r,b,RF))},
+()=>{const b=rnd(2,9),x=rnd(3,Math.min(12,Math.floor(99/b)));return Math.random()<.5?mk(`□ × ${b} = ${b*x}，□ 是多少？`,x,numWrong(x)):mk(`${b*x} ÷ □ = ${x}，□ 是多少？`,b,numWrong(b))},
+()=>{const b=rnd(3,9),r=rnd(1,b-1),q=rnd(4,Math.floor((99-r)/b)),n=b*q+r;return mk(`□ ÷ ${b} = ${q} 餘 ${r}，□ 是多少？`,n,[b*q,b*q-r,n+b])},
 ()=>{const a=rnd(12,35),b=rnd(3,9);return mk(`操場上每排站 ${a} 人，共 ${b} 排，一共有幾人？`,a*b,[a+b,...numWrong(a*b).slice(0,2)])},
-()=>{const b=rnd(3,9),q=rnd(3,15),r=rnd(1,b-1),n=b*q+r;const F=(x,y)=>`${x} 袋，剩 ${y} 顆`;return mk(`${n} 顆糖，每袋裝 ${b} 顆，可以裝幾袋？剩幾顆？`,F(q,r),remWrong(q,r,b,F))},
-()=>{const b=rnd(4,9),q=rnd(3,12),r=rnd(1,b-1),n=b*q+r;return mk(`${n} 位同學去校外教學，每台車坐 ${b} 人，至少要幾台車？`,q+1,[q,q+2,r])},
+()=>{const b=rnd(3,9),r=rnd(1,b-1),q=rnd(3,Math.floor((99-r)/b)),n=b*q+r;const F=(x,y)=>`${x} 袋，剩 ${y} 顆`;return mk(`${n} 顆糖，每袋裝 ${b} 顆，可以裝幾袋？剩幾顆？`,F(q,r),remWrong(q,r,b,F))},
+()=>{const b=rnd(4,9),r=rnd(1,b-1),q=rnd(3,Math.floor((99-r)/b)),n=b*q+r;return mk(`${n} 位同學去校外教學，每台車坐 ${b} 人，至少要幾台車？`,q+1,[q,q+2,r])},
 ()=>{const p=rnd(12,48),b=rnd(3,9);return mk(`一枝筆 ${p} 元，買 ${b} 枝要付幾元？`,p*b,numWrong(p*b))},
-()=>{const b=rnd(3,8),q=rnd(12,60);return mk(`${b*q} 元平分給 ${b} 個人，每人分到幾元？`,q,numWrong(q))}
+()=>{const b=rnd(3,8),q=rnd(10,Math.floor(99/b));return mk(`${b*q} 元平分給 ${b} 個人，每人分到幾元？`,q,numWrong(q))}
 ];
 const CHI=[
 ['「河」的部首是？','水（氵）','口','可','木'],['「媽」的部首是？','女','馬','口','人'],['「想」的部首是？','心','木','目','相'],
