@@ -45,6 +45,11 @@ main{max-width:760px;margin:0 auto;padding:20px max(4vw,14px) 60px}
 .opt{min-height:76px;border-radius:18px;border:2.5px solid var(--line);background:var(--bg);color:var(--ink);font:700 clamp(20px,5vw,26px)/1.2 "Noto Sans TC",system-ui,sans-serif;cursor:pointer;padding:8px}
 .opt.ok{background:var(--ok);border-color:var(--ok);color:#fff}.opt.bad{background:var(--bad);border-color:var(--bad);color:#fff}
 .opt.emoji{font-size:44px}
+.seq{display:block;font-size:34px;letter-spacing:4px;margin-bottom:12px;overflow-wrap:anywhere}
+.tb{border-collapse:collapse;margin:0 auto 14px;font-size:20px;font-weight:700}.tb th,.tb td{border:2px solid var(--line);padding:6px 16px}
+.prog{margin-top:18px}.prog p{margin:4px 0;font-size:16px}.prog b{color:var(--gold)}
+select{width:100%;font:16px/1.5 "Noto Sans TC",system-ui,sans-serif;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--bg);color:var(--ink)}
+.ck{display:flex;gap:10px;align-items:center;min-height:44px}.ck input{width:22px;height:22px;flex:none}
 .opts.long{grid-template-columns:minmax(0,1fr)}.opts.long .opt{min-height:60px;font-size:clamp(18px,4.2vw,22px)}
 .q.small{font-size:clamp(20px,4.6vw,26px);font-weight:700}
 .scene{display:inline-block;background:var(--navy);color:var(--gold2);border-radius:99px;padding:4px 14px;font-size:16px;margin-bottom:10px}
@@ -78,7 +83,7 @@ ol.guide{padding-left:1.3em;margin:8px 0 0}ol.guide li{margin:6px 0}
 {
 const SUBJ={math:{n:'數學',s:'數'},chi:{n:'國文',s:'國'},eng:{n:'英語',s:'英'}};
 const KEYS=['math','chi','eng'];
-const DEF={name:'小朋友',pin:'',min:{math:10,chi:10,eng:10},n:10,pass:8,topic:''};
+const DEF={name:'小朋友',pin:'',min:{math:10,chi:10,eng:10},n:10,pass:8,topic:'',shift:0,div3:false};
 let mem={settings:JSON.parse(JSON.stringify(DEF)),days:{},outbox:[]};
 try{const s=JSON.parse(localStorage.getItem('xuetang')||'null');if(s)mem=Object.assign(mem,s);mem.settings=Object.assign(JSON.parse(JSON.stringify(DEF)),mem.settings);mem.outbox=mem.outbox||[]}catch(e){}
 const save=()=>{try{localStorage.setItem('xuetang',JSON.stringify(mem))}catch(e){}};
@@ -234,7 +239,211 @@ const engGen=()=>{const r=Math.random();
  if(t===1)return mk(`「${v[1]}」是什麼意思？`,v[2],others.map(x=>x[2]),{say:v[1]});
  return mk(`🔊 聽一聽，選出對的圖`,v[0],others.map(x=>x[0]),{say:v[1],emoji:1,auto:1})};
 const GEN={math:()=>pick(mathGen)(),chi:chiGen,eng:engGen};
-function makeSet(k){const n=mem.settings.n,out=[],seen=new Set();let g=0;while(out.length<n&&g++<300){const q=GEN[k]();const key=q.q+q.opts[q.a];if(seen.has(key))continue;seen.add(key);out.push(q)}return out}
+/* ---------- 各單元數學題（翰林版單元順序，題目自編） ---------- */
+const NQ=(q,a,w=[],x)=>mk(q,a,w,x);
+const cap3=()=>!mem.settings.div3; /* 預設除法被除數不超過 99 */
+const dTop=()=>cap3()?99:999;
+const kg=(a,u)=>`${Math.floor(a/1000)?Math.floor(a/1000)+' '+u[0]+' ':''}${a%1000?a%1000+' '+u[1]:''}`.trim();
+const t1=x=>(x/10).toFixed(1),t2=x=>(x/100).toFixed(2);
+const fr=(a,b)=>`${a}/${b}`;
+const bar=(n,k)=>`<svg viewBox="0 0 ${n*40+4} 54" style="width:min(100%,420px);display:block;margin:0 auto 12px" role="img" aria-label="平分成 ${n} 份，塗色 ${k} 份">${[...Array(n)].map((_,i)=>`<rect x="${2+i*40}" y="2" width="40" height="50" fill="${i<k?'#d4a73a':'none'}" stroke="currentColor" stroke-width="2"/>`).join('')}</svg>`;
+const grid=(w,h)=>`<svg viewBox="0 0 ${w*30+4} ${h*30+4}" style="width:${Math.min(w*30+4,330)}px;max-width:100%;display:block;margin:0 auto 12px" role="img" aria-label="方格圖">${[...Array(w*h)].map((_,i)=>`<rect x="${2+i%w*30}" y="${2+Math.floor(i/w)*30}" width="30" height="30" fill="#d4a73a55" stroke="currentColor"/>`).join('')}</svg>`;
+const angle=d=>{const r=d*Math.PI/180;return `<svg viewBox="-110 -110 220 125" style="width:260px;max-width:100%;display:block;margin:0 auto 12px" role="img" aria-label="一個角"><path d="M100 0H0L${(100*Math.cos(r)).toFixed(1)} ${(-100*Math.sin(r)).toFixed(1)}" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>`};
+const st=(...L)=>()=>{const r=pick(L);return mk(r[0],r[1],r.slice(2))};
+const tbl=(h,rows)=>`<table class="tb"><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</table>`;
+const divQ=(b1,b2,top)=>{const b=rnd(b1,b2),r=Math.random()<.5?0:rnd(1,b-1),q=rnd(Math.max(2,Math.ceil(Math.min(10,top/b/2))),Math.floor((top-r)/b)),n=b*q+r;return r?mk(`${n} ÷ ${b} = ?`,RF(q,r),remWrong(q,r,b,RF)):mk(`${n} ÷ ${b} = ?`,q,numWrong(q))};
+const barChart=(names,v,u)=>`<svg viewBox="0 0 320 190" style="width:min(100%,420px);display:block;margin:0 auto 12px" role="img" aria-label="長條圖">${[0,2,4,6,8,10].map(y=>`<path d="M36 ${160-y*14}H310" stroke="currentColor" opacity=".25"/><text x="30" y="${164-y*14}" text-anchor="end" font-size="12" fill="currentColor">${y*u}</text>`).join('')}${names.map((n,i)=>`<rect x="${54+i*66}" y="${160-v[i]/u*14}" width="36" height="${v[i]/u*14}" fill="#d4a73a"/><text x="${72+i*66}" y="180" text-anchor="middle" font-size="14" fill="currentColor">${n}</text>`).join('')}</svg>`;
+const UNIT={
+'3a1':['10000 以內的數',[
+ ()=>{const d=shuffle([1,2,3,4,5,6,7,8,9]).slice(0,4),i=rnd(0,3),p=[1000,100,10,1];return mk(`${d.join('')} 裡面的「${d[i]}」代表多少？`,d[i]*p[i],p.filter(x=>x!==p[i]).map(x=>d[i]*x))},
+ ()=>{const [a,b,c,d]=shuffle([1,2,3,4,5,6,7,8,9]);return mk(`${a} 個千、${b} 個百、${c} 個十和 ${d} 個一，合起來是多少？`,a*1000+b*100+c*10+d,[a*1000+c*100+b*10+d,b*1000+a*100+c*10+d,a*1000+b*100+d*10+c])},
+ ()=>{const [a,b,c]=shuffle([1,2,3,4,5,6,7,8,9]);const v=[a*1000+b*100+c*10,a*1000+c*100+b*10,a*1000+b*10+c,a*1000+c*10+b];const m=Math.max(...v);return mk('哪一個數最大？',m,v.filter(x=>x!==m))},
+ ()=>{const a=rnd(1,6),b=rnd(1,9),c=rnd(1,9);return mk(`${a} 張千元鈔票、${b} 張百元鈔票、${c} 個十元硬幣，共有多少元？`,a*1000+b*100+c*10,[a*1000+c*100+b*10,a*100+b*10+c,a*1000+b*100+c])}]],
+'3a2':['10000 以內的加減',[
+ ()=>{const a=rnd(1200,5800),b=rnd(1100,3900);return mk(`${a} + ${b} = ?`,a+b,[a+b+10,a+b-100,a+b+1000])},
+ ()=>{const a=rnd(4000,9800),b=rnd(1100,a-600);return mk(`${a} − ${b} = ?`,a-b,[a-b+10,a-b+100,a-b-100])},
+ ()=>{const a=rnd(12,48)*100,b=rnd(11,40)*50;return mk(`腳踏車 ${a} 元，安全帽 ${b} 元，一起買要付多少元？`,a+b,[a+b+100,a+b-50,Math.abs(a-b)||10])},
+ ()=>{const b=rnd(1100,2900),a=b+rnd(300,2500);return mk(`圖書館有 ${a} 本書，借出 ${b} 本，還剩幾本？`,a-b,[a-b+100,a-b+10,a+b])}]],
+'3a3':['毫米與數線',[
+ ()=>{const a=rnd(2,19),b=rnd(1,9);return mk(`${a} 公分 ${b} 毫米 = ? 毫米`,a*10+b,[a+b,a*100+b,b*10+a])},
+ ()=>{const a=rnd(2,19),b=rnd(1,9);return mk(`${a*10+b} 毫米 = ?`,`${a} 公分 ${b} 毫米`,[`${b} 公分 ${a} 毫米`,`${a*10} 公分 ${b} 毫米`,`${a+1} 公分 ${b} 毫米`])},
+ ()=>{const a=rnd(2,8),b=rnd(5,9),c=rnd(2,8),d=rnd(5,9),t=(a+c)*10+b+d;const f=x=>`${Math.floor(x/10)} 公分 ${x%10} 毫米`;return mk(`${a} 公分 ${b} 毫米 + ${c} 公分 ${d} 毫米 = ?`,f(t),[f(t-10),f(t+10),f(t+1)])},
+ ()=>{const s=pick([2,5,10]),a=rnd(1,20)*s;return mk(`數線上每一格是 ${s}，從 ${a} 往右走 4 格，會到哪個數？`,a+4*s,[a+4,a+3*s,a+5*s])}]],
+'3a4':['乘法',mathGen.slice(0,3).concat([mathGen[9],mathGen[12]])],
+'3a5':['角與形狀',[
+ ()=>{const d=pick([35,45,55,90,90,125,140]);const a=d===90?'剛好是直角':d<90?'比直角小':'比直角大';return mk(angle(d)+'這個角和直角比，怎麼樣？',a,['剛好是直角','比直角小','比直角大','沒有角'].filter(x=>x!==a))},
+ st(['正方形有幾個直角？',4,2,3,1],['三角形有幾個角？',3,4,2,5],['一個角的兩條邊畫得更長，角的大小會？','一樣大','變大','變小','不見了'],['角的大小要看什麼？','兩條邊張開的程度','邊的長短','頂點的顏色','紙的大小'],['長方形的四個角都是？','直角','比直角小的角','比直角大的角','圓角'],['一個角有幾個頂點？',1,2,3,4],['一個角有幾條邊？',2,1,3,4],['下面哪個圖形沒有角？','圓形','正方形','三角形','長方形'],['時鐘 3 點整，長針和短針形成什麼角？','直角','比直角小的角','比直角大的角','沒有角'])]],
+'3a6':['除法',mathGen.slice(3,9).concat([mathGen[10],mathGen[11],mathGen[13]])],
+'3a7':['公斤與公克',[
+ ()=>{const a=rnd(1,9),b=pick([50,80,200,350,400,600,750,900]);return mk(`${a} 公斤 ${b} 公克 = ? 公克`,a*1000+b,[a*100+b,a*1000+b/10,(a+1)*1000+b])},
+ ()=>{const a=rnd(1,8),b=pick([50,300,450,500,700,850]);const f=(x,y)=>`${x} 公斤 ${y} 公克`;return mk(`${a*1000+b} 公克 = ?`,f(a,b),[f(a*10,b),f(a,b*10),f(a+1,b)])},
+ ()=>{const a=rnd(3,9)*100,b=rnd(2,9)*100+50;const t=a+b+1000;return mk(`空籃子重 ${a} 公克，放進 1 公斤 ${b} 公克的蘋果，一共重多少公克？`,t,[t-1000,t+100,t-100])},
+ ()=>{const n=rnd(2,6),g=rnd(2,9)*50;return mk(`一包糖重 ${g} 公克，${n} 包重多少公克？`,n*g,[n+g,n*g+50,n*g+100])},
+ st(['一顆蘋果大約重多少？','200 公克','200 公斤','2 公克','20 公斤'],['一個三年級小朋友大約重多少？','28 公斤','28 公克','280 公斤','3 公斤'],['1 公斤等於幾公克？',1000,100,10,10000],['一枝鉛筆大約重多少？','6 公克','6 公斤','600 公克','60 公斤'],['1 公斤棉花和 1 公斤鐵，哪個比較重？','一樣重','鐵','棉花','不能比'])]],
+'3a8':['分數',[
+ ()=>{const n=pick([4,5,6,8,10]),k=rnd(1,n-1);return mk(bar(n,k)+'塗色的部分是全部的幾分之幾？',fr(k,n),[fr(n,k),fr(k,n+1),fr(k+1,n),fr(1,n+2)])},
+ ()=>{const n=rnd(3,12);return mk(`一條蛋糕平分成 ${n} 份，吃掉 1 份，是吃掉幾條？`,`${fr(1,n)} 條`,[`${n} 條`,`${fr(n,1)} 條`,`${fr(1,n+1)} 條`])},
+ ()=>{const n=rnd(3,12);return mk(`幾個 1/${n} 合起來是 1？`,n,[1,n-1,n+1])},
+ ()=>{const n=rnd(5,12),k=rnd(2,n-1);return mk(`${fr(k,n)} 是幾個 ${fr(1,n)}？`,k,[n,n-k===k?k+1:n-k,k+1,n+k])},
+ ()=>{const n=rnd(6,12),v=shuffle([...Array(n-1)].map((_,i)=>i+1)).slice(0,4);const m=Math.max(...v);return mk('哪一個分數最大？',fr(m,n),v.filter(x=>x!==m).map(x=>fr(x,n)))},
+ ()=>{const v=shuffle([2,3,4,5,6,8,10,12]).slice(0,4);const m=Math.min(...v);return mk('同一個披薩，哪一份最大？',fr(1,m),v.filter(x=>x!==m).map(x=>fr(1,x)))},
+ ()=>{const n=rnd(5,12),k=rnd(2,n-2);const a=fr(n-k,n);return mk(`一盒餅乾平分成 ${n} 份，吃了 ${fr(k,n)} 盒，剩下幾盒？`,a+' 盒',[fr(k,n)===a?fr(k+1,n):fr(k,n),fr(n,n-k),fr(n-k+1,n),fr(n-k,n+1)].map(x=>x+' 盒'))},
+ st(['下面哪一個等於 1？','8/8','1/8','8/1','7/8'],['哪一個比 1 小？','5/6','6/6','1','2'],['1/4 和 1/6，哪個比較大？','1/4','1/6','一樣大','不能比'],['「三分之二」怎麼寫？','2/3','3/2','2/2','3/3'])]],
+'3a9':['列表與規律',[
+ ()=>{const p=pick([['🔴','🔵'],['⭐','🌙','☀️'],['🔺','🔺','🟦'],['🍎','🍌','🍌','🍇']]);const L=p.length*2+rnd(1,p.length-1);const seq=[...Array(L)].map((_,i)=>p[i%p.length]);const a=p[L%p.length];const w=['🔴','🔵','⭐','🌙','☀️','🔺','🟦','🍎','🍌','🍇'].filter(x=>x!==a);return mk(`<span class="seq">${seq.join('')}？</span>照規律排下去，「？」是什麼？`,a,[...new Set([...p.filter(x=>x!==a),...shuffle(w)])],{emoji:1})},
+ ()=>{const p=shuffle(['紅','黃','藍']);const n=rnd(10,29);const a=p[(n-1)%3];return mk(`珠子照「${p.join('、')}」的順序一直重複，第 ${n} 顆是什麼顏色？`,a,[...p.filter(x=>x!==a),'綠'])},
+ ()=>{const s=pick([3,4,5,6,7,8,9,25,50]),a=rnd(2,30);return mk(`${[0,1,2,3].map(i=>a+i*s).join('、')}、？`,a+4*s,[a+3*s+1,a+5*s,a+4*s+1])},
+ ()=>{const N=shuffle(['小安','小美','阿宏','小琪']),v=shuffle([12,15,18,21,24,27,30]).slice(0,4);const m=v.indexOf(Math.max(...v));return mk(tbl(['姓名','跳繩（下）'],N.map((x,i)=>[x,v[i]]))+'誰跳得最多？',N[m],N.filter((_,i)=>i!==m))},
+ ()=>{const v=[rnd(5,12),rnd(5,12),rnd(5,12),rnd(5,12)];return mk(tbl(['','喜歡貓','喜歡狗'],[['男生',v[0],v[1]],['女生',v[2],v[3]]])+'喜歡狗的一共有幾人？',v[1]+v[3],[v[0]+v[2],v[2]+v[3],v[0]+v[1]])}]],
+'3b1':['除法（直式）',[()=>divQ(2,9,99),()=>divQ(2,4,99),()=>divQ(3,9,dTop()),()=>divQ(2,9,dTop()),mathGen[13]]],
+'3b2':['公升與毫升',[
+ ()=>{const a=rnd(1,8),b=pick([50,200,350,500,750]);return mk(`${a} 公升 ${b} 毫升 = ? 毫升`,a*1000+b,[a*100+b,a*1000+b/10,(a+1)*1000+b])},
+ ()=>{const a=rnd(1,8),b=pick([80,250,400,650,900]);const f=(x,y)=>`${x} 公升 ${y} 毫升`;return mk(`${a*1000+b} 毫升 = ?`,f(a,b),[f(a*10,b),f(a,b*10),f(a+1,b)])},
+ ()=>{const c=rnd(2,7)*100;return mk(`2 公升的水倒出 ${c} 毫升，還剩多少毫升？`,2000-c,[1000-c>0?1000-c:1900,2000+c,1900-c])},
+ ()=>{const n=rnd(2,4),c=pick([200,250,300]);return mk(`一杯果汁 ${c} 毫升，${n} 杯共幾毫升？`,n*c,[n+c,n*c+100,n*c-50])},
+ st(['1 公升等於幾毫升？',1000,100,10,10000],['一瓶養樂多大約多少？','100 毫升','100 公升','1 毫升','10 公升'],['浴缸裡的水大約多少？','200 公升','200 毫升','2 毫升','20 毫升'])]],
+'3b3':['分數與加法',[
+ ()=>{const n=rnd(5,12),a=rnd(1,n-2),b=rnd(1,n-a-1);return mk(`${fr(a,n)} + ${fr(b,n)} = ?`,fr(a+b,n),[fr(a+b,n*2),fr(a+b+1,n),fr(a+b,n+1),fr(Math.abs(a-b)||n,n)])},
+ ()=>{const n=rnd(5,12),a=rnd(3,n-1),b=rnd(1,a-1);return mk(`${fr(a,n)} − ${fr(b,n)} = ?`,fr(a-b,n),[fr(a-b+1,n),fr(a+b,n),fr(a-b,n+1),fr(n,a-b)])},
+ ()=>{const n=rnd(3,8),k=n+rnd(1,n-1);return mk(`${k} 個 ${fr(1,n)} 是多少？`,fr(k,n),[fr(n,k),fr(k,k),fr(k+1,n),fr(1,k)])},
+ ()=>{const n=rnd(5,12),v=shuffle([...Array(n+2)].map((_,i)=>i+1)).slice(0,4),m=Math.max(...v);return mk('哪一個分數最大？',fr(m,n),v.filter(x=>x!==m).map(x=>fr(x,n)))}]],
+'3b4':['圓',[
+ ()=>{const r=rnd(2,15);return mk(`圓的半徑是 ${r} 公分，直徑是幾公分？`,r*2,[r,r+2,r*3])},
+ ()=>{const r=rnd(2,15);return mk(`圓的直徑是 ${r*2} 公分，半徑是幾公分？`,r,[r*2,r*4,r+1])},
+ ()=>{const r=rnd(2,9);return mk(`用圓規畫直徑 ${r*2} 公分的圓，圓規要張開幾公分？`,r,[r*2,r+1,r*4])},
+ st(['同一個圓的直徑是半徑的幾倍？',2,1,3,4],['圓的中心點叫做？','圓心','半徑','直徑','圓周'],['從圓心到圓周的線段叫做？','半徑','直徑','圓心','邊長'],['同一個圓裡，所有半徑？','都一樣長','都不一樣長','有兩種長度','比直徑長'])]],
+'3b5':['兩步驟應用問題',[
+ ()=>{const a=rnd(2,6),b=rnd(5,9),c=rnd(3,12);return mk(`每盒有 ${b} 顆蛋，買了 ${a} 盒，用掉 ${c>a*b-1?1:c} 顆，剩幾顆？`,a*b-(c>a*b-1?1:c),[a*b+c,a*b,a+b])},
+ ()=>{const b=rnd(3,8),q=rnd(4,Math.floor(80/b)),x=rnd(5,15),t=b*q;return mk(`有 ${t-x>0?t-x:t} 顆糖，${t-x>0?`又買了 ${x} 顆，`:''}平分給 ${b} 人，每人幾顆？`,q,numWrong(q))},
+ ()=>{const a=rnd(2,5),b=rnd(2,5),c=rnd(6,12);return mk(`一排坐 ${c} 人，一區有 ${a} 排，${b} 區共可以坐幾人？`,a*b*c,[a*c+b,a+b+c,a*b*c+c])},
+ ()=>{const p=rnd(12,40),n=rnd(3,8);const pay=pick([500,1000]);return mk(`一枝筆 ${p} 元，買 ${n} 枝，付 ${pay} 元，找回多少元？`,pay-p*n,[p*n,pay-p*n+10,pay-p*n+100])}]],
+'3b6':['一位小數',[
+ ()=>{const a=rnd(11,69),b=rnd(11,29);return mk(`${t1(a)} + ${t1(b)} = ?`,t1(a+b),[t1(a+b+1),t1(a+b+10),t1(a+b-10)])},
+ ()=>{const a=rnd(35,89),b=rnd(11,29);return mk(`${t1(a)} − ${t1(b)} = ?`,t1(a-b),[t1(a-b+1),t1(a-b+10),t1(a+b)])},
+ ()=>{const k=rnd(1,9);return mk(`${k}/10 用小數怎麼寫？`,t1(k),[`${k}.0`,`0.0${k}`,`1.${k}`,`${k}.1`])},
+ ()=>{const k=rnd(11,59);return mk(`${k} 個 0.1 是多少？`,t1(k),[`${k}`,`0.${k}`,`${k}.1`])},
+ ()=>{const a=rnd(1,5),v=shuffle([a*10+2,a*10+9,a*10+13,a*10+5]),m=Math.max(...v);return mk('哪一個最大？',t1(m),v.filter(x=>x!==m).map(t1))},
+ ()=>{const k=rnd(2,9),c=rnd(3,15);return mk(`${c} 公分 ${k} 毫米 = ? 公分`,`${c}.${k}`,[`${c}${k}`,`${k}.${c}`,`${c}.0${k}`])}]],
+'3b7':['時間',[
+ ()=>{const h=rnd(1,4),m=rnd(1,11)*5;return mk(`${h} 小時 ${m} 分 = ? 分`,h*60+m,[h*100+m,h*60,h*60+m+10])},
+ ()=>{const m=rnd(1,5),s=rnd(5,55);return mk(`${m} 分 ${s} 秒 = ? 秒`,m*60+s,[m*100+s,m*60,m+s])},
+ ()=>{const h=rnd(1,3),m=rnd(1,11)*5;const f=(a,b)=>`${a} 小時 ${b} 分`;return mk(`${h*60+m} 分 = ?`,f(h,m),[f(h+1,m),f(h,m===50?20:50),f(h+2,m)])},
+ ()=>{const h=rnd(7,10),m=pick([10,20,30,40]),d=pick([30,40,50]);const t=h*60+m+d,f=x=>`${Math.floor(x/60)} 點 ${x%60} 分`;return mk(`${h} 點 ${m} 分開始上課，上了 ${d} 分鐘，幾點幾分下課？`,f(t),[f(t+10),f(t-10),f(t+60)])},
+ st(['1 日有幾小時？',24,12,60,48],['1 小時有幾分鐘？',60,24,100,30],['下午 3 點用 24 小時制怎麼說？','15 時','13 時','3 時','17 時'],['刷牙大約要多久？','3 分鐘','3 小時','3 秒鐘','30 小時'])]],
+'3b8':['乘與除',[mathGen[7],mathGen[8],
+ ()=>{const b=rnd(3,9),x=rnd(3,Math.floor(99/b));return mk(`一個數乘以 ${b} 是 ${b*x}，這個數是多少？`,x,numWrong(x))},
+ ()=>{const b=rnd(3,9),q=rnd(4,Math.floor(99/b));return mk(`想檢查 ${b*q} ÷ ${b} = ${q} 對不對，可以算哪一個？`,`${q} × ${b}`,[`${q} + ${b}`,`${b*q} × ${b}`,`${b*q} − ${q}`])}]],
+'3b9':['面積',[
+ ()=>{const w=rnd(3,9),h=rnd(2,5);return mk(grid(w,h)+'每一格是 1 平方公分，圖形的面積是幾平方公分？',w*h,[w+h,(w+h)*2,w*h+w])},
+ ()=>{const a=rnd(8,30),b=rnd(4,20);return mk(`甲圖形 ${a} 平方公分，乙圖形 ${b} 平方公分，拼在一起（沒有重疊）是幾平方公分？`,a+b,[a+b+10,Math.abs(a-b)||1,a+b-1])},
+ st(['「平方公分」是用來量什麼的？','面積','長度','重量','時間'],['邊長 1 公分的正方形，面積是？','1 平方公分','1 公分','4 平方公分','4 公分'],['一張郵票的面積大約是？','6 平方公分','6 公分','600 平方公分','6 公克'])]],
+'4a1':['一億以內的數',[
+ ()=>{const a=rnd(2,98),b=rnd(1000,9999);return mk(`${a} 個萬和 ${b} 個一，合起來是多少？`,a*10000+b,[a*1000+b,a*100000+b,(a+1)*10000+b])},
+ ()=>{const d=shuffle([1,2,3,4,5,6,7,8,9]).slice(0,6),p=['十萬','萬','千','百','十','個'],i=rnd(0,3);return mk(`${d.join('')} 的「${p[i]}」位數字是多少？`,d[i],d.filter((_,j)=>j!==i))},
+ ()=>{const v=shuffle([1,2,3,4]).map(x=>x*10000+rnd(1000,9999)*1);const m=Math.max(...v);return mk('哪一個數最大？',m,v.filter(x=>x!==m))}]],
+'4a2':['乘法',[
+ ()=>{const a=rnd(12,98),b=rnd(12,49);return mk(`${a} × ${b} = ?`,a*b,[a*b+a,a*b-b,a*b+100])},
+ ()=>{const a=rnd(105,480),b=rnd(12,39);return mk(`${a} × ${b} = ?`,a*b,[a*b+a,a*b-a,a*b+100])},
+ ()=>{const a=rnd(1100,4900),b=rnd(3,9);return mk(`${a} × ${b} = ?`,a*b,[a*b+b*10,a*b-100,a*b+1000])},
+ ()=>{const a=rnd(3,9)*10,b=rnd(2,9)*100;return mk(`${a} × ${b} = ?`,a*b,[a*b/10,a*b*10,a*b+b])}]],
+'4a3':['角度',[
+ ()=>{const a=rnd(3,8)*10,b=rnd(2,8)*10;return mk(`${a} 度的角和 ${b} 度的角合起來是幾度？`,a+b,[a+b+10,Math.abs(a-b)||5,180-a-b>0?180-a-b:190])},
+ ()=>{const h=pick([1,2,3,4,5,6]);return mk(`鐘面 ${h} 點整，時針和分針形成幾度的角？`,h*30,[h*30+15,h*10,h*60])},
+ ()=>{const d=pick([35,60,90,120,150]);const a=d===90?'直角':d<90?'銳角':'鈍角';return mk(angle(d)+'這是什麼角？',a,['直角','銳角','鈍角','平角'].filter(x=>x!==a))},
+ st(['直角是幾度？',90,45,180,60],['平角是幾度？',180,90,360,120],['轉一整圈是幾度？',360,180,90,270])]],
+'4a4':['假分數與帶分數',[
+ ()=>{const n=rnd(3,9),w=rnd(1,4),r=rnd(1,n-1);const f=(a,b)=>`${a} 又 ${fr(b,n)}`;return mk(`${fr(w*n+r,n)} 化成帶分數是？`,f(w,r),[f(w+1,r),f(r===w?w+2:r,w<n?w:1),f(w,r===n-1?(r>1?r-1:r+1):r+1),f(w+3,r)])},
+ ()=>{const n=rnd(3,9),w=rnd(1,4),r=rnd(1,n-1);return mk(`${w} 又 ${fr(r,n)} 化成假分數是？`,fr(w*n+r,n),[fr(w+r,n),fr(w*r+n,n)===fr(w*n+r,n)?fr(w*n,n):fr(w*r+n,n),fr(w*n+r+1,n),fr(n,w*n+r)])},
+ st(['哪一個是假分數？','7/4','3/4','1 又 1/4','1/7'],['哪一個是真分數？','5/8','8/8','9/8','1 又 5/8'],['哪一個最大？','2 又 1/3','5/3','1 又 2/3','3/3'])]],
+'4a5':['公里',[
+ ()=>{const a=rnd(1,9),b=pick([50,200,350,600,850]);return mk(`${a} 公里 ${b} 公尺 = ? 公尺`,a*1000+b,[a*100+b,a*1000+b/10,(a+1)*1000+b])},
+ ()=>{const a=rnd(2,8),b=pick([80,300,450,700]);const f=(x,y)=>`${x} 公里 ${y} 公尺`;return mk(`${a*1000+b} 公尺 = ?`,f(a,b),[f(a*10,b),f(a,b*10),f(a+1,b)])},
+ ()=>{const a=rnd(2,9)*100;return mk(`學校離家 ${a} 公尺，來回一趟是幾公尺？`,a*2,[a,a*3,a*2+100])}]],
+'4a6':['除法',[()=>divQ(11,24,cap3()?99:999),()=>divQ(2,9,cap3()?99:9999),()=>{const b=rnd(2,4)*10,q=rnd(2,cap3()?Math.floor(99/b):30);return mk(`${b*q} ÷ ${b} = ?`,q,[q*10,q+1,q+10])}]],
+'4a7':['三角形與全等',[
+ st(['三條邊都一樣長的三角形叫做？','正三角形','直角三角形','鈍角三角形','長方形'],['有兩條邊一樣長的三角形叫做？','等腰三角形','直角三角形','四邊形','圓形'],['正三角形每個角是幾度？',60,90,45,30],['有一個角是 90 度的三角形叫做？','直角三角形','正三角形','銳角三角形','鈍角三角形'],['兩個圖形疊起來完全一樣，叫做？','全等','平行','垂直','對稱'],['三個角都比 90 度小的三角形叫做？','銳角三角形','鈍角三角形','直角三角形','平角三角形'],['等腰直角三角形的三個角是？','90 度、45 度、45 度','60 度、60 度、60 度','90 度、60 度、60 度','30 度、30 度、30 度'],['兩個全等圖形，對應的邊會？','一樣長','不一樣長','互相垂直','多一條'])]],
+'4a8':['兩步驟問題與併式',[
+ ()=>{const a=rnd(170,400),b=rnd(20,90),c=rnd(10,60);return mk(`${a} − （${b} + ${c}） = ?`,a-b-c,[a-b+c,a+b+c,a-b-c+10])},
+ ()=>{const a=rnd(20,90),b=rnd(6,19),c=rnd(3,9);return mk(`${a} + ${b} × ${c} = ?`,a+b*c,[(a+b)*c,a+b+c,a+b*c+10])},
+ ()=>{const p=rnd(15,60),n=rnd(3,9);return mk(`帶 1000 元，買 ${n} 本 ${p} 元的筆記本，剩多少元？哪個算式對？`,`1000 − ${p} × ${n}`,[`（1000 − ${p}）× ${n}`,`1000 + ${p} × ${n}`,`1000 − ${p} + ${n}`])}]],
+'4a9':['二位小數',[
+ ()=>{const k=rnd(11,99);return mk(`${k}/100 用小數怎麼寫？`,t2(k),[t1(k),`0.0${k}`,`${k}.00`])},
+ ()=>{const a=rnd(120,480),b=rnd(110,390);return mk(`${t2(a)} + ${t2(b)} = ?`,t2(a+b),[t2(a+b+10),t2(a+b-1),t2(a+b+100)])},
+ ()=>{const a=rnd(450,900),b=rnd(110,390);return mk(`${t2(a)} − ${t2(b)} = ?`,t2(a-b),[t2(a-b+10),t2(a-b+1),t2(a-b+100)])},
+ ()=>{const m=rnd(1,5),c=rnd(11,95);return mk(`${m} 公尺 ${c} 公分 = ? 公尺`,`${m}.${c}`,[`${m}${c}`,`${m}.0${c}`,`${m+1}.${c}`])}]],
+'4a10':['統計圖表',[
+ ()=>{const N=['貓','狗','兔','魚'],v=shuffle([1,2,3,4,5,6,7,8,9,10]).slice(0,4).map(x=>x*5),i=v.indexOf(Math.max(...v));return mk(barChart(N,v,5)+'哪一種動物最多人喜歡？',N[i],N.filter((_,j)=>j!==i))},
+ ()=>{const N=['貓','狗','兔','魚'],v=shuffle([1,2,3,4,5,6,7,8,9,10]).slice(0,4).map(x=>x*2);const d=Math.abs(v[0]-v[1]);return mk(barChart(N,v,2)+'喜歡貓和喜歡狗的人數相差幾人？',d,[d+2,d+4,v[0]+v[1]])},
+ st(['想看一週氣溫的變化，最適合用？','折線圖','長條圖','圓形圖','地圖'],['想比較各班人數多少，最適合用？','長條圖','折線圖','地圖','日曆'])]],
+'4b1':['概數',[
+ ()=>{const n=rnd(1100,9800);return mk(`${n} 用無條件捨去法取到百位是多少？`,Math.floor(n/100)*100,[Math.ceil(n/100)*100+(n%100?0:100),Math.floor(n/1000)*1000,Math.floor(n/10)*10+1])},
+ ()=>{let n=rnd(1101,9899);if(n%100===0)n++;const a=Math.ceil(n/100)*100;return mk(`${n} 用無條件進入法取到百位是多少？`,a,[a-100,a+100,Math.ceil(n/1000)*1000===a?a+1000:Math.ceil(n/1000)*1000])},
+ ()=>{let n=rnd(1101,9899);if(n%100===0)n++;const a=Math.round(n/100)*100;return mk(`${n} 用四捨五入法取到百位是多少？`,a,[a-100,a+100,a+1000])}]],
+'4b2':['四則運算',[
+ ()=>{const a=rnd(20,90),b=rnd(3,9),c=rnd(3,9);return mk(`${a} − ${b} × ${c>a/b-1?2:c} = ?`,a-b*(c>a/b-1?2:c),[(a-b)*c,a+b*c,a-b*(c>a/b-1?2:c)+10])},
+ ()=>{const b=rnd(3,9),q=rnd(3,Math.floor(99/b)),c=rnd(2,6);return mk(`${b*q} ÷ ${b} × ${c} = ?`,q*c,[q+c,q*c+c,q*c+10])},
+ ()=>{const a=rnd(5,30),b=rnd(3,9),q=rnd(3,Math.floor(99/b));return mk(`${a} + ${b*q} ÷ ${b} = ?`,a+q,[a+q+1,a+q+10,a+b*q])}]],
+'4b3':['垂直、平行與四邊形',[st(['四個角都是直角、四邊一樣長的是？','正方形','菱形','梯形','三角形'],['兩條直線相交成直角，叫做互相？','垂直','平行','全等','重疊'],['兩條直線永遠不會相交，叫做互相？','平行','垂直','相等','全等'],['只有一雙對邊平行的四邊形是？','梯形','正方形','長方形','菱形'],['四邊一樣長、角不一定是直角的四邊形是？','菱形','梯形','長方形','三角形'],['平行四邊形有幾雙對邊互相平行？','2 雙','1 雙','3 雙','0 雙'],['鐵軌的兩條軌道是互相？','平行','垂直','相交','全等'],['長方形相鄰的兩邊互相？','垂直','平行','一樣長','重疊'])]],
+'4b4':['分數（一）',[
+ ()=>{const n=rnd(5,12),a=rnd(2,n-1),b=rnd(n-a+1,n-1);return mk(`${fr(a,n)} + ${fr(b,n)} = ?`,fr(a+b,n),[fr(a+b,n*2),fr(a+b+1,n),fr(a+b-1,n)])},
+ ()=>{const n=rnd(5,12),a=rnd(1,n-1),k=rnd(2,6);return mk(`${fr(a,n)} × ${k} = ?`,fr(a*k,n),[fr(a*k,n*k),fr(a+k,n)===fr(a*k,n)?fr(a*k+1,n):fr(a+k,n),fr(a,n*k)])}]],
+'4b5':['形體的大小',[
+ ()=>{const a=rnd(2,6),b=rnd(2,5),c=rnd(2,4);return mk(`1 立方公分的積木，一層排 ${a} 行，每行 ${b} 個，疊 ${c} 層，體積是幾立方公分？`,a*b*c,[a*b+c,a*b,a+b+c])},
+ st(['「立方公分」是量什麼的單位？','體積','面積','長度','重量'],['邊長 1 公分的正方體體積是？','1 立方公分','1 平方公分','6 立方公分','1 公分'])]],
+'4b6':['小數乘法',[
+ ()=>{const a=rnd(12,98),b=rnd(2,9);return mk(`${t1(a)} × ${b} = ?`,t1(a*b),[`${a*b}`,t2(a*b),t1(a*b+10)])},
+ ()=>{const a=rnd(112,398),b=rnd(2,9);return mk(`${t2(a)} × ${b} = ?`,t2(a*b),[t1(a*b),t2(a*b+10),t2(a*b+100)])}]],
+'4b7':['周長與面積',[
+ ()=>{const a=rnd(5,20),b=rnd(3,15);return mk(`長 ${a} 公分、寬 ${b} 公分的長方形，周長是幾公分？`,(a+b)*2,[a+b,a*b===(a+b)*2?a*b+4:a*b,(a+b)*2+2])},
+ ()=>{const a=rnd(5,20),b=rnd(3,15);return mk(`長 ${a} 公分、寬 ${b} 公分的長方形，面積是幾平方公分？`,a*b,[(a+b)*2===a*b?a*b+4:(a+b)*2,a+b,a*b+a])},
+ ()=>{const a=rnd(3,20);return mk(`正方形邊長 ${a} 公分，周長是幾公分？`,a*4,[a*a===a*4?a*3:a*a,a*2,a*4+4])}]],
+'4b8':['分數（二）',[
+ ()=>{const b=rnd(2,6),a=rnd(1,b-1),k=rnd(2,5);return mk(`哪一個和 ${fr(a,b)} 一樣大？`,fr(a*k,b*k),[fr(a*k,b),fr(a*k+1,b*k),fr(a,b*k),fr(a+k,b+k)])},
+ ()=>{const b=rnd(2,5),k=rnd(2,3),n=b*k,a=rnd(1,b-1),c=rnd(1,n-a*k);return mk(`${fr(a,b)} + ${fr(c,n)} = ?`,fr(a*k+c,n),[fr(a+c,b+n),fr(a*k+c+1,n),fr(a+c,n)===fr(a*k+c,n)?fr(1,n+1):fr(a+c,n)])}]],
+'4b9':['時間的計算',[
+ ()=>{const h=rnd(1,10);return mk(`下午 ${h} 點用 24 時制是幾時？`,`${h+12} 時`,[`${h} 時`,`${h+10} 時`,`${h+13} 時`])},
+ ()=>{const d=rnd(2,5),h=rnd(3,20);return mk(`${d} 日 ${h} 小時 = ? 小時`,d*24+h,[d*12+h,d*60+h,d*24])},
+ ()=>{const a=rnd(8,13),b=rnd(1,5),m=pick([15,20,30,45]);const f=(x,y)=>`${x} 時 ${y} 分`;return mk(`${a} 時 ${m} 分出發，經過 ${b} 小時 ${60-m} 分到達，到達時間是？`,`${a+b+1} 時`,[`${a+b} 時`,`${a+b+2} 時`,f(a+b,m)])}]],
+'4b10':['規律',[
+ ()=>{const a=rnd(1,9)*2+1,b=rnd(1,9)*2+1;return mk(`${a} + ${b} 的和是奇數還是偶數？`,'偶數',['奇數','都不是','不一定'])},
+ ()=>{const s=rnd(3,12),a=rnd(1,20),n=rnd(8,15);return mk(`${[0,1,2,3].map(i=>a+i*s).join('、')}…，第 ${n} 個數是多少？`,a+(n-1)*s,[a+n*s,a+(n-2)*s,n*s])},
+ ()=>{const n=rnd(6,20);return mk(`用火柴棒排成一排相連的正方形，第 1 個用 4 根，之後每多 1 個加 3 根。排 ${n} 個要幾根？`,3*n+1,[4*n,3*n,3*n+4])}]]
+};
+/* ---------- 課程進度（bank.json 每月更新；讀不到時用上次存下來的） ---------- */
+let BANK=null;const okBank=b=>b&&b.format===1&&Array.isArray(b.calendar)&&b.calendar.length&&b.chi&&b.eng;
+try{const b=JSON.parse(localStorage.getItem('xuetang_bank')||'null');if(okBank(b))BANK=b}catch(e){}
+async function loadBank(){try{const r=await fetch('bank.json',{cache:'no-cache'});if(!r.ok)return;const b=await r.json();if(!okBank(b))return;BANK=b;try{localStorage.setItem('xuetang_bank',JSON.stringify(b))}catch(e){}if(document.querySelector('.stamps'))home()}catch(e){}}
+function calIdx(){if(!BANK)return -1;const c=BANK.calendar,m=today().slice(0,7);let i=-1;c.forEach((x,j)=>{if(x.m<=m)i=j});return Math.max(0,Math.min(c.length-1,Math.max(0,i)+(+mem.settings.shift||0)))}
+function plan(){const i=calIdx();if(i<0)return null;const c=BANK.calendar,now=c[i],past=c.slice(Math.max(0,i-4),i);
+ const old=k=>[...new Set(past.flatMap(x=>x[k]||[]))].filter(x=>!(now[k]||[]).includes(x));return {now,old:{math:old('math'),chi:old('chi'),eng:old('eng')}}}
+const RADN={水:'水（氵）',手:'手（扌）',心:'心（忄）',人:'人（亻）',刀:'刀（刂）',犬:'犬（犭）',艸:'艸（艹）',辵:'辵（辶）',肉:'肉（月）',阜:'阜（左邊的阝）',邑:'邑（右邊的阝）',衣:'衣（衤）',示:'示（礻）',火:'火（灬）',攴:'攴（攵）',冫:'冰（冫）',玉:'玉（王）'};
+const rn=r=>RADN[r]||r;
+function bpWrong(b){const t=(b.match(/[ˊˇˋ˙]$/)||[''])[0],s=t?b.slice(0,-1):b;const out=[];const sw={ㄓ:'ㄗ',ㄗ:'ㄓ',ㄔ:'ㄘ',ㄘ:'ㄔ',ㄕ:'ㄙ',ㄙ:'ㄕ',ㄋ:'ㄌ',ㄌ:'ㄋ',ㄈ:'ㄏ',ㄅ:'ㄆ',ㄆ:'ㄅ',ㄉ:'ㄊ',ㄊ:'ㄉ',ㄐ:'ㄑ',ㄑ:'ㄐ',ㄍ:'ㄎ',ㄎ:'ㄍ'};
+ if(sw[s[0]])out.push(sw[s[0]]+s.slice(1)+t);const e={ㄣ:'ㄥ',ㄥ:'ㄣ'}[s.slice(-1)];if(e&&s.length>1)out.push(s.slice(0,-1)+e+t);
+ return shuffle([...out,...shuffle(['','ˊ','ˇ','ˋ'].filter(x=>x!==t)).slice(0,2).map(x=>s+x)])}
+const bq=(q,x)=>mk(`<span class="dlg">${esc(q[0]).replace(/\n/g,'<br><br>')}</span>`,q[1],q.slice(2),Object.assign({small:1},x||{}));
+function wordQ(w){const [c,b,r,wd,dz,nob]=w;const ty=shuffle(['zi','zi',...(nob?[]:['bp']),...(r==='-'?[]:['ra'])])[0];
+ if(ty==='bp'){return mk(`「${esc(wd)}」的「${esc(c)}」怎麼讀？`,b,bpWrong(b))}
+ if(ty==='ra'){const pool=shuffle(['水','手','心','人','刀','犬','艸','辵','木','口','言','糸','火','土','金','女','日','竹','山','貝','雨','目','足','石'].filter(x=>x!==r&&!dz.includes(x)));return mk(`「${esc(c)}」（${esc(wd)}）的部首是？`,rn(r),pool.slice(0,3).map(rn))}
+ const all=Object.values(BANK.chi).flatMap(l=>l.w).filter(x=>x[1]!==b&&x[0]!==c&&!dz.includes(x[0])&&!wd.includes(x[0]));return mk(`「${esc(wd.replace(c,`（${b}）`))}」括號裡是哪個字？`,c,[...dz,pick(all)[0]])}
+function chiFrom(ids){const L=ids.map(k=>BANK.chi[k]).filter(l=>l&&(l.w.length||l.q.length));if(!L.length)return null;const l=pick(L);
+ return l.w.length&&(!l.q.length||Math.random()<.6)?wordQ(pick(l.w)):bq(pick(l.q))}
+function engFrom(ids){const L=ids.map(k=>BANK.eng[k]).filter(Boolean);if(!L.length)return null;const u=pick(L),r=Math.random();
+ if(r<.45){const d=pick(u.q);return mk(`<span class="dlg">A：${esc(d[0])}<br>B：＿＿＿＿</span>`,d[1],d.slice(2),{say:d[0],small:1})}
+ if(r<.7){return bq(pick(u.g))}
+ const v=pick(u.w),o=shuffle([...u.w,...V].filter(x=>x[1]!==v[1]&&x[0]!==v[0]&&x[2]!==v[2])).slice(0,3),t=rnd(0,2);
+ if(t===0)return mk(`<span class="big">${v[0]}</span>英文怎麼說？`,v[1],o.map(x=>x[1]));
+ if(t===1)return mk('🔊 聽一聽，是什麼意思？',v[2],o.map(x=>x[2]),{say:v[1],auto:1});
+ return mk(`「${esc(v[1])}」是什麼意思？`,v[2],o.map(x=>x[2]),{say:v[1]})}
+const mathFrom=ids=>{const L=ids.map(k=>UNIT[k]).filter(Boolean);return L.length?pick(pick(L)[1])():null};
+/* 每回：約六成本月進度，四成複習（數學複習以乘除為主） */
+function genQ(k,cur){const p=plan();let q=null;if(p){
+  if(k==='math')q=cur?mathFrom(p.now.math):Math.random()<.65||!p.old.math.length?pick(mathGen)():mathFrom(p.old.math);
+  else if(k==='chi')q=cur?chiFrom(p.now.chi):Math.random()<.7&&p.old.chi.length?chiFrom(p.old.chi):chiFrom([p.now.label[0]==='四'?'gen4':'gen3']);
+  else q=cur?engFrom(p.now.eng):Math.random()<.3&&p.old.eng.length?engFrom(p.old.eng):engGen()}
+ return q||GEN[k]()}
+function makeSet(k){const n=mem.settings.n,nc=Math.round(n*.6),out=[],seen=new Set();let g=0;while(out.length<n&&g++<600){const q=genQ(k,out.length<nc&&g<300);if(q.a<0||new Set(q.opts.map(String)).size!==4)continue;const key=q.q+q.opts[q.a];if(seen.has(key))continue;seen.add(key);out.push(q)}return shuffle(out)}
+function planText(){const p=plan();if(!p)return null;return {label:p.now.label,m:p.now.m,math:p.now.math.map(k=>UNIT[k]?UNIT[k][0]:k).join('、'),chi:p.now.chi.filter(k=>BANK.chi[k]&&!k.startsWith('gen')).map(k=>BANK.chi[k].n.replace(/^\S+ /,'')).join('、')||'綜合複習',eng:p.now.eng.map(k=>BANK.eng[k]?BANK.eng[k].n:k).join('、')}}
 function speak(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.85;speechSynthesis.speak(u)}catch(e){}}
 
 /* ---------- 驗證碼 ---------- */
@@ -258,6 +467,7 @@ function home(){const d=day(),st=mem.settings;const done=KEYS.filter(k=>d[k]&&d[
  <div class="reward"><span>今天已賺到</span><span><em>${mins}</em> / ${total} 分鐘</span></div>
  ${done===3?`<div class="panel" style="text-align:center"><div class="res">🏆</div><h2>三科都完成了！</h2><p class="note">爸爸媽媽已經收到通知了。到「螢幕使用時間」按「要求更多時間」，等爸媽核准就可以玩囉。</p></div>`
  :`<p class="note" style="margin-top:18px">點上面的印章開始上課。每科 ${st.n} 題，答對 ${st.pass} 題以上就能蓋章。</p>`}
+ ${(()=>{const t=planText();return t?`<div class="panel prog"><h2>${+t.m.slice(5)} 月進度・${esc(t.label)}</h2><p><b>數學</b>　${esc(t.math)}</p><p><b>國文</b>　${esc(t.chi)}</p><p><b>英語</b>　${esc(t.eng)}</p></div>`:''})()}
  <p class="note" id="sendst"></p>`;
  app.querySelectorAll('.stamp').forEach(b=>b.onclick=()=>quiz(b.dataset.k));if(mem.outbox.length||done)updateSend()}
 
@@ -334,6 +544,9 @@ function parent(){const st=mem.settings;
  <div class="panel"><h2>設定</h2><label for="nm">小朋友的名字</label><input id="nm" value="${esc(st.name)}">
  <label>每科完成可得遊戲分鐘</label><div class="row">${KEYS.map(k=>`<div><span class="note">${SUBJ[k].n}</span><input type="number" min="0" max="120" id="m_${k}" value="${st.min[k]}"></div>`).join('')}</div>
  <div class="row" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><label for="nq">每科題數</label><input type="number" id="nq" min="5" max="30" value="${st.n}"></div><div><label for="ps">及格題數</label><input type="number" id="ps" min="1" max="30" value="${st.pass}"></div></div>
+ <label for="sh">課程進度</label><select id="sh">${[[-1,'比預定慢一個月'],[0,'自動（照月份）'],[1,'比預定快一個月']].map(([v,t])=>`<option value="${v}"${+st.shift===v?' selected':''}>${t}</option>`).join('')}</select>
+ <p class="note">${BANK?`題庫更新日：${esc(BANK.updated)}。依據：${esc(BANK.source)}`:'還沒讀到課程題庫，目前使用內建題目。'}</p>
+ <label class="ck" for="d3"><input type="checkbox" id="d3"${st.div3?' checked':''}>開放百位數以上的除法（關閉時，被除數最多 99）</label>
  <label for="np">修改家長密碼（留空不改）</label><input id="np" type="password" inputmode="numeric">
  <button class="btn main" id="sv">儲存設定</button><button class="btn ghost" id="rs">清除今天的進度</button><button class="btn ghost" id="bk">回到集章卡</button><p class="note" id="msg"></p></div>
  <div class="panel"><h2>搭配 iPad 螢幕使用時間</h2><ol class="guide">
@@ -350,13 +563,14 @@ function parent(){const st=mem.settings;
   box.innerHTML=ok?`<div class="verify ok">✅ 驗證通過：${esc(o.date)} 可給 ${o.minutes} 分鐘</div>${o.date!==today()?'<p class="note">⚠️ 注意：這不是今天的成績單</p>':''}`:'<div class="verify bad">❌ 驗證失敗：內容被改過，或密碼不對</div>'};
  document.getElementById('sv').onclick=()=>{st.name=document.getElementById('nm').value.trim()||'小朋友';KEYS.forEach(k=>st.min[k]=Math.max(0,Math.min(120,+document.getElementById('m_'+k).value||0)));
   st.n=Math.max(5,Math.min(30,+document.getElementById('nq').value||10));st.pass=Math.max(1,Math.min(st.n,+document.getElementById('ps').value||8));
+  st.shift=+document.getElementById('sh').value||0;st.div3=document.getElementById('d3').checked;
   const np=document.getElementById('np').value.trim();const m=document.getElementById('msg');if(np){if(!/^\d{4,8}$/.test(np)){m.textContent='新密碼需 4–8 位數字';return}st.pin=np}save();m.textContent='已儲存'};
  document.getElementById('rs').onclick=()=>{delete mem.days[today()];save();document.getElementById('msg').textContent='今天的進度已清除'};
  document.getElementById('bk').onclick=home}
 
 document.getElementById('parentBtn').onclick=gate;
-window.__t={buildReport,parseReport,canon,fnv,makeSet,mem};
-home();flush();
+window.__t={buildReport,parseReport,canon,fnv,makeSet,mem,UNIT,plan,setBank:b=>{BANK=b},engFrom,wordQ,planText};
+home();flush();loadBank();
 }
 </script>
 </body>
